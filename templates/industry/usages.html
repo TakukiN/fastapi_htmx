@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+
+{% block title %}用途一覧{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">用途一覧</h1>
+            <p class="text-gray-600 mt-1">メディアの用途カテゴリを管理します</p>
+        </div>
+        <button type="button" onclick="openUsageModal()"
+                class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center">
+            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+            </svg>
+            用途を追加
+        </button>
+    </div>
+
+    <!-- Search and Filter -->
+    <div class="bg-white rounded-lg shadow p-4 mb-6">
+        <div class="flex flex-col md:flex-row gap-4">
+            <div class="flex-1">
+                <input type="text" name="search"
+                       placeholder="用途名で検索..."
+                       hx-get="/api/usages"
+                       hx-trigger="keyup changed delay:300ms"
+                       hx-target="#usage-list"
+                       hx-include="[name='industry_id']"
+                       class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+            </div>
+            <div>
+                <select name="industry_id"
+                        hx-get="/api/usages"
+                        hx-trigger="change"
+                        hx-target="#usage-list"
+                        hx-include="[name='search']"
+                        class="rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                    <option value="">すべての業界</option>
+                    {% for industry in industries %}
+                    <option value="{{ industry.id }}">{{ industry.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- Usage List -->
+    <div id="usage-list"
+         hx-get="/api/usages"
+         hx-trigger="load"
+         hx-target="this"
+         hx-swap="innerHTML">
+        <div class="text-center py-12">
+            <svg class="animate-spin h-8 w-8 mx-auto text-primary-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p class="text-gray-500 mt-2">読み込み中...</p>
+        </div>
+    </div>
+</div>
+
+<!-- Usage Modal -->
+<div id="usage-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
+        <div class="flex items-center justify-between p-6 border-b border-gray-200">
+            <h2 class="text-xl font-semibold text-gray-900" id="modal-title">用途を追加</h2>
+            <button onclick="closeUsageModal()" class="text-gray-400 hover:text-gray-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <form id="usage-form" class="p-6 space-y-4">
+            <input type="hidden" name="id" id="usage-id" value="">
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">
+                    用途名 <span class="text-red-500">*</span>
+                </label>
+                <input type="text" name="name" id="usage-name" required
+                       placeholder="例: 製品カタログ、プレゼン資料、SNS投稿"
+                       class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">
+                    業界
+                </label>
+                <select name="industry_id" id="usage-industry"
+                        class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                    <option value="">選択してください（任意）</option>
+                    {% for industry in industries %}
+                    <option value="{{ industry.id }}">{{ industry.name }}</option>
+                    {% endfor %}
+                </select>
+                <p class="mt-1 text-sm text-gray-500">特定の業界に紐づける場合に選択</p>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">
+                    説明
+                </label>
+                <textarea name="description" id="usage-description" rows="3"
+                          placeholder="用途の説明を入力（任意）"
+                          class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"></textarea>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">
+                    表示順
+                </label>
+                <input type="number" name="sort_order" id="usage-sort-order"
+                       value="0" min="0"
+                       class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+            </div>
+
+            <div class="flex justify-end space-x-3 pt-4">
+                <button type="button" onclick="closeUsageModal()"
+                        class="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg">
+                    キャンセル
+                </button>
+                <button type="submit"
+                        class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">
+                    保存
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div id="delete-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">用途を削除</h3>
+        <p class="text-gray-600 mb-6" id="delete-message">
+            この用途を削除してもよろしいですか？
+        </p>
+        <div class="flex justify-end space-x-3">
+            <button type="button" onclick="closeDeleteModal()"
+                    class="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg">
+                キャンセル
+            </button>
+            <button type="button" onclick="confirmDelete()"
+                    class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
+                削除する
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let deleteTargetId = null;
+
+    function openUsageModal(usage = null) {
+        if (usage) {
+            document.getElementById('modal-title').textContent = '用途を編集';
+            document.getElementById('usage-id').value = usage.id;
+            document.getElementById('usage-name').value = usage.name;
+            document.getElementById('usage-industry').value = usage.industry_id || '';
+            document.getElementById('usage-description').value = usage.description || '';
+            document.getElementById('usage-sort-order').value = usage.sort_order || 0;
+        } else {
+            document.getElementById('modal-title').textContent = '用途を追加';
+            document.getElementById('usage-form').reset();
+            document.getElementById('usage-id').value = '';
+        }
+        document.getElementById('usage-modal').classList.remove('hidden');
+    }
+
+    function closeUsageModal() {
+        document.getElementById('usage-modal').classList.add('hidden');
+    }
+
+    function openDeleteModal(id, name) {
+        deleteTargetId = id;
+        document.getElementById('delete-message').textContent = `「${name}」を削除してもよろしいですか？`;
+        document.getElementById('delete-modal').classList.remove('hidden');
+    }
+
+    function closeDeleteModal() {
+        document.getElementById('delete-modal').classList.add('hidden');
+        deleteTargetId = null;
+    }
+
+    async function confirmDelete() {
+        if (!deleteTargetId) return;
+
+        try {
+            const response = await fetch(`/api/usages/${deleteTargetId}`, {
+                method: 'DELETE',
+                headers: {
+                    'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+                }
+            });
+
+            if (response.ok) {
+                closeDeleteModal();
+                htmx.trigger('#usage-list', 'load');
+            } else {
+                const error = await response.json();
+                alert(error.error?.message || '削除に失敗しました');
+            }
+        } catch (error) {
+            alert('通信エラーが発生しました');
+        }
+    }
+
+    document.getElementById('usage-form').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const formData = new FormData(this);
+        const id = formData.get('id');
+        const data = {
+            name: formData.get('name'),
+            industry_id: formData.get('industry_id') || null,
+            description: formData.get('description') || null,
+            sort_order: parseInt(formData.get('sort_order')) || 0
+        };
+
+        const url = id ? `/api/usages/${id}` : '/api/usages';
+        const method = id ? 'PUT' : 'POST';
+
+        try {
+            const response = await fetch(url, {
+                method: method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+                },
+                body: JSON.stringify(data)
+            });
+
+            if (response.ok) {
+                closeUsageModal();
+                htmx.trigger('#usage-list', 'load');
+            } else {
+                const error = await response.json();
+                alert(error.error?.message || '保存に失敗しました');
+            }
+        } catch (error) {
+            alert('通信エラーが発生しました');
+        }
+    });
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeUsageModal();
+            closeDeleteModal();
+        }
+    });
+</script>
+{% endblock %}

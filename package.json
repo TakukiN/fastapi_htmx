@@ -1,0 +1,12 @@
+{
+  "name": "media-sharing-system",
+  "version": "1.0.0",
+  "description": "画像・動画共有システム - Frontend Assets",
+  "scripts": {
+    "build:css": "tailwindcss -i ./static/css/input.css -o ./static/css/output.css --minify",
+    "watch:css": "tailwindcss -i ./static/css/input.css -o ./static/css/output.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.1"
+  }
+}

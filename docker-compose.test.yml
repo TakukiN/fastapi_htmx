@@ -1,0 +1,79 @@
+# システムテスト用 Docker Compose 設定
+# ポート: 8001, DB: media_sharing_test
+# 使用方法: docker-compose -f docker-compose.test.yml up -d
+
+version: '3.8'
+
+services:
+  app-test:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    container_name: media-sharing-app-test
+    ports:
+      - "8001:8000"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@db-test:5432/media_sharing_test
+      - REDIS_URL=redis://redis-test:6379/0
+      - SESSION_SECRET_KEY=test-secret-key
+      - CSRF_SECRET=test-csrf-secret
+      - DEBUG=true
+      - APP_NAME=画像・動画共有システム【テスト用】
+    depends_on:
+      db-test:
+        condition: service_healthy
+      redis-test:
+        condition: service_healthy
+    networks:
+      - test-network
+    restart: unless-stopped
+
+  db-test:
+    image: postgres:16-alpine
+    container_name: media-sharing-db-test
+    ports:
+      - "5434:5432"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=media_sharing_test
+    volumes:
+      - postgres_test_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - test-network
+    restart: unless-stopped
+
+  redis-test:
+    image: redis:7-alpine
+    container_name: media-sharing-redis-test
+    ports:
+      - "6381:6379"
+    volumes:
+      - redis_test_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - test-network
+    restart: unless-stopped
+
+volumes:
+  postgres_test_data:
+  redis_test_data:
+
+networks:
+  test-network:
+    driver: bridge

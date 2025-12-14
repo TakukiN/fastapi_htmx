@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+
+{% block title %}ランキング - {{ super() }}{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 py-8">
+    <!-- Header -->
+    <div class="mb-8">
+        <h1 class="text-2xl font-bold text-gray-900">ランキング</h1>
+        <p class="mt-1 text-gray-600">人気のメディアをチェック</p>
+    </div>
+
+    <!-- Period Selector -->
+    <div class="mb-6">
+        <div class="flex flex-wrap gap-2">
+            <button onclick="changePeriod('daily')"
+                    id="period-daily"
+                    class="px-4 py-2 rounded-lg border transition-colors period-btn">
+                今日
+            </button>
+            <button onclick="changePeriod('weekly')"
+                    id="period-weekly"
+                    class="px-4 py-2 rounded-lg border transition-colors period-btn bg-primary-100 border-primary-500 text-primary-700">
+                今週
+            </button>
+            <button onclick="changePeriod('monthly')"
+                    id="period-monthly"
+                    class="px-4 py-2 rounded-lg border transition-colors period-btn">
+                今月
+            </button>
+            <button onclick="changePeriod('all_time')"
+                    id="period-all_time"
+                    class="px-4 py-2 rounded-lg border transition-colors period-btn">
+                全期間
+            </button>
+        </div>
+    </div>
+
+    <!-- Ranking Tabs -->
+    <div class="mb-6 border-b border-gray-200">
+        <nav class="-mb-px flex space-x-8">
+            <button onclick="changeTab('composite')"
+                    id="tab-composite"
+                    class="ranking-tab py-4 px-1 border-b-2 font-medium text-sm border-primary-500 text-primary-600">
+                総合
+            </button>
+            <button onclick="changeTab('likes')"
+                    id="tab-likes"
+                    class="ranking-tab py-4 px-1 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">
+                いいね
+            </button>
+            <button onclick="changeTab('favorites')"
+                    id="tab-favorites"
+                    class="ranking-tab py-4 px-1 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">
+                お気に入り
+            </button>
+            <button onclick="changeTab('views')"
+                    id="tab-views"
+                    class="ranking-tab py-4 px-1 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">
+                閲覧数
+            </button>
+            <button onclick="changeTab('comments')"
+                    id="tab-comments"
+                    class="ranking-tab py-4 px-1 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">
+                コメント
+            </button>
+        </nav>
+    </div>
+
+    <!-- Ranking List -->
+    <div id="ranking-list"
+         class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden"
+         hx-get="/api/rankings/composite?period=weekly&limit=20"
+         hx-trigger="load"
+         hx-swap="innerHTML">
+        <!-- Loading state -->
+        <div class="p-8 text-center">
+            <svg class="animate-spin h-8 w-8 mx-auto mb-4 text-primary-600" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p class="text-gray-500">読み込み中...</p>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentPeriod = 'weekly';
+let currentTab = 'composite';
+
+function changePeriod(period) {
+    currentPeriod = period;
+    updatePeriodButtons();
+    loadRanking();
+}
+
+function changeTab(tab) {
+    currentTab = tab;
+    updateTabButtons();
+    loadRanking();
+}
+
+function updatePeriodButtons() {
+    document.querySelectorAll('.period-btn').forEach(btn => {
+        btn.classList.remove('bg-primary-100', 'border-primary-500', 'text-primary-700');
+        btn.classList.add('border-gray-300', 'text-gray-700', 'hover:bg-gray-50');
+    });
+    const activeBtn = document.getElementById('period-' + currentPeriod);
+    if (activeBtn) {
+        activeBtn.classList.remove('border-gray-300', 'text-gray-700', 'hover:bg-gray-50');
+        activeBtn.classList.add('bg-primary-100', 'border-primary-500', 'text-primary-700');
+    }
+}
+
+function updateTabButtons() {
+    document.querySelectorAll('.ranking-tab').forEach(btn => {
+        btn.classList.remove('border-primary-500', 'text-primary-600');
+        btn.classList.add('border-transparent', 'text-gray-500');
+    });
+    const activeTab = document.getElementById('tab-' + currentTab);
+    if (activeTab) {
+        activeTab.classList.remove('border-transparent', 'text-gray-500');
+        activeTab.classList.add('border-primary-500', 'text-primary-600');
+    }
+}
+
+function loadRanking() {
+    const container = document.getElementById('ranking-list');
+    const endpoint = currentTab === 'composite' ? 'composite' : currentTab;
+    const url = `/api/rankings/${endpoint}?period=${currentPeriod}&limit=20`;
+    htmx.ajax('GET', url, {target: '#ranking-list', swap: 'innerHTML'});
+}
+
+function renderRankingList(data) {
+    const container = document.getElementById('ranking-list');
+    const isComposite = currentTab === 'composite';
+
+    if (!data.items || data.items.length === 0) {
+        container.innerHTML = `
+            <div class="p-8 text-center text-gray-500">
+                <svg class="w-12 h-12 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                </svg>
+                <p>この期間のランキングデータはありません</p>
+            </div>
+        `;
+        return;
+    }
+
+    let html = '<div class="divide-y divide-gray-200">';
+    data.items.forEach((item, index) => {
+        const rankClass = index < 3 ? ['text-yellow-500', 'text-gray-400', 'text-orange-400'][index] : 'text-gray-500';
+        const rankIcon = index < 3 ? '👑' : '';
+
+        html += `
+            <a href="/media/${item.media_id}" class="block hover:bg-gray-50 transition-colors">
+                <div class="flex items-center px-6 py-4">
+                    <div class="flex-shrink-0 w-12 text-center">
+                        <span class="text-2xl font-bold ${rankClass}">${item.rank}</span>
+                        ${rankIcon ? `<span class="text-sm">${rankIcon}</span>` : ''}
+                    </div>
+                    <div class="flex-1 min-w-0 ml-4">
+                        <p class="text-lg font-medium text-gray-900 truncate">
+                            ${item.title || '無題'}
+                        </p>
+                        <p class="text-sm text-gray-500">
+                            ${item.username || '匿名'} ・ ${item.type}
+                        </p>
+                    </div>
+                    <div class="flex-shrink-0 text-right">
+                        ${isComposite ? `
+                            <p class="text-lg font-bold text-primary-600">${item.score.toFixed(1)}</p>
+                            <p class="text-xs text-gray-500">
+                                ❤ ${item.likes} 💬 ${item.comments} 👁 ${item.views}
+                            </p>
+                        ` : `
+                            <p class="text-lg font-bold text-primary-600">${item.count}</p>
+                        `}
+                    </div>
+                </div>
+            </a>
+        `;
+    });
+    html += '</div>';
+    container.innerHTML = html;
+}
+
+// Listen for HTMX response
+document.body.addEventListener('htmx:afterOnLoad', function(event) {
+    if (event.detail.target.id === 'ranking-list') {
+        try {
+            const data = JSON.parse(event.detail.xhr.responseText);
+            renderRankingList(data);
+        } catch (e) {
+            // Response might not be JSON
+        }
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}ホーム{% endblock %}
+
+{% block content %}
+<div id="main-content">
+    <!-- Hero Section -->
+    <section class="mb-12">
+        <div class="bg-gradient-to-r from-primary-600 to-primary-800 rounded-2xl p-8 md:p-12 text-white">
+            <h1 class="text-3xl md:text-4xl font-bold mb-4">
+                画像・動画共有システム
+            </h1>
+            <p class="text-lg md:text-xl text-primary-100 mb-6">
+                チームで画像・動画を共有し、ナレッジを蓄積しましょう
+            </p>
+            {% if not current_user %}
+            <div class="flex flex-wrap gap-4">
+                <a href="/auth/register" class="btn bg-white text-primary-600 hover:bg-primary-50">
+                    今すぐ始める
+                </a>
+                <a href="/auth/login" class="btn border-2 border-white text-white hover:bg-white hover:text-primary-600">
+                    ログイン
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- Quick Actions (Logged in users) -->
+    {% if current_user %}
+    <section class="mb-12">
+        <h2 class="text-xl font-bold text-gray-800 mb-4">クイックアクション</h2>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <a href="/media/upload" class="card text-center hover:shadow-lg transition-shadow">
+                <div class="w-12 h-12 bg-primary-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <svg class="w-6 h-6 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                    </svg>
+                </div>
+                <span class="font-medium text-gray-700">メディア登録</span>
+            </a>
+            <a href="/gallery" class="card text-center hover:shadow-lg transition-shadow">
+                <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                </div>
+                <span class="font-medium text-gray-700">ギャラリー</span>
+            </a>
+            <a href="/search" class="card text-center hover:shadow-lg transition-shadow">
+                <div class="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <svg class="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                </div>
+                <span class="font-medium text-gray-700">検索</span>
+            </a>
+            <a href="/ranking" class="card text-center hover:shadow-lg transition-shadow">
+                <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                    </svg>
+                </div>
+                <span class="font-medium text-gray-700">ランキング</span>
+            </a>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Recent Media -->
+    <section class="mb-12">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-xl font-bold text-gray-800">最新のメディア</h2>
+            <a href="/gallery" class="text-primary-600 hover:text-primary-700 font-medium">
+                すべて見る →
+            </a>
+        </div>
+        <div id="recent-media" class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="card text-center text-gray-500 col-span-full py-8">
+                <svg class="w-12 h-12 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                </svg>
+                <p>まだメディアがありません</p>
+                {% if current_user %}
+                <a href="/media/upload" class="mt-4 inline-block text-primary-600 hover:text-primary-700">
+                    最初のメディアを登録する →
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <!-- Popular Tags -->
+    <section class="mb-12">
+        <h2 class="text-xl font-bold text-gray-800 mb-4">人気のタグ</h2>
+        <div id="popular-tags" class="flex flex-wrap gap-2">
+            <span class="text-gray-500">まだタグがありません</span>
+        </div>
+    </section>
+
+    <!-- Weekly Highlights -->
+    <section class="mb-12">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-xl font-bold text-gray-800">今週のハイライト</h2>
+        </div>
+        <div id="weekly-highlights" class="card">
+            <div class="text-center text-gray-500 py-4">
+                <p>今週のハイライトはまだありません</p>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

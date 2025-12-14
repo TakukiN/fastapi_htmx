@@ -1,0 +1,75 @@
+{#
+  ギャラリービューコンポーネント（遅延読み込み対応）
+
+  Variables:
+    - items: List of Media objects
+    - total: Total count
+    - skip: Current offset
+    - limit: Page size
+    - load_more_url: URL for loading more items
+    - show_actions: bool - Show like/favorite buttons
+    - current_user_id: Optional[UUID]
+    - empty_message: Message when no items
+#}
+<div class="gallery-container" id="gallery-container">
+    {% if items %}
+    <!-- Gallery grid -->
+    <div class="gallery-grid grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"
+         id="gallery-grid">
+        {% for media in items %}
+        {% include "components/media_card.html" %}
+        {% endfor %}
+    </div>
+
+    <!-- Load more / Infinite scroll -->
+    {% set has_more = (skip + limit) < total %}
+    {% if has_more %}
+    <div id="load-more-container" class="mt-8 text-center">
+        <!-- Infinite scroll trigger -->
+        <div hx-get="{{ load_more_url }}?skip={{ skip + limit }}&limit={{ limit }}"
+             hx-trigger="revealed"
+             hx-swap="outerHTML"
+             hx-indicator="#loading-indicator"
+             class="h-20 flex items-center justify-center">
+            <span id="loading-indicator" class="htmx-indicator">
+                <svg class="animate-spin h-8 w-8 text-primary-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+            </span>
+        </div>
+
+        <!-- Manual load more button (fallback) -->
+        <button hx-get="{{ load_more_url }}?skip={{ skip + limit }}&limit={{ limit }}"
+                hx-target="#gallery-grid"
+                hx-swap="beforeend"
+                hx-indicator="#loading-btn-indicator"
+                class="hidden px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
+            <span class="htmx-indicator" id="loading-btn-indicator">
+                <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+            </span>
+            さらに読み込む
+        </button>
+    </div>
+    {% endif %}
+
+    <!-- Count info -->
+    <div class="mt-4 text-center text-sm text-gray-500">
+        {{ total }}件中 {{ [skip + limit, total]|min }}件を表示
+    </div>
+
+    {% else %}
+    <!-- Empty state -->
+    <div class="text-center py-16">
+        <svg class="mx-auto h-16 w-16 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+        </svg>
+        <h3 class="mt-4 text-lg font-medium text-gray-900">{{ empty_message or 'メディアがありません' }}</h3>
+        <p class="mt-2 text-gray-500">新しいメディアを登録してみましょう。</p>
+    </div>
+    {% endif %}
+</div>

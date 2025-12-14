@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}ログイン{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto mt-8">
+    <div class="card">
+        <h1 class="text-2xl font-bold text-gray-800 mb-6 text-center">ログイン</h1>
+
+        <!-- Error message -->
+        <div id="login-error" class="hidden mb-4 p-4 bg-red-100 text-red-700 rounded-lg"></div>
+
+        <form hx-post="/api/auth/login"
+              hx-target="#login-error"
+              hx-swap="innerHTML"
+              hx-ext="json-enc"
+              hx-on::after-request="handleLoginResponse(event)">
+
+            <div class="mb-4">
+                <label for="username" class="label">ユーザー名またはメールアドレス</label>
+                <input type="text" id="username" name="username" required
+                       class="input"
+                       placeholder="username または email@example.com">
+            </div>
+
+            <div class="mb-6">
+                <label for="password" class="label">パスワード</label>
+                <input type="password" id="password" name="password" required
+                       class="input"
+                       placeholder="••••••••">
+            </div>
+
+            <button type="submit" class="btn btn-primary w-full">
+                <span class="htmx-indicator spinner inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></span>
+                ログイン
+            </button>
+        </form>
+
+        <div class="mt-6 text-center">
+            <p class="text-gray-600">
+                アカウントをお持ちでない方は
+                <a href="/auth/register" class="text-primary-600 hover:text-primary-700 font-medium">新規登録</a>
+            </p>
+        </div>
+    </div>
+</div>
+
+<script>
+function handleLoginResponse(event) {
+    const errorDiv = document.getElementById('login-error');
+    if (event.detail.successful) {
+        // Redirect to home on success
+        window.location.href = '/';
+    } else {
+        // Show error message
+        errorDiv.classList.remove('hidden');
+        try {
+            const response = JSON.parse(event.detail.xhr.response);
+            errorDiv.textContent = response.error?.message || 'ログインに失敗しました';
+        } catch (e) {
+            errorDiv.textContent = 'ログインに失敗しました';
+        }
+    }
+}
+</script>
+{% endblock %}

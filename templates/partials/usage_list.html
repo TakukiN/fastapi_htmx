@@ -1,0 +1,85 @@
+<!-- Usage List Partial -->
+{% if items|length > 0 %}
+<div class="bg-white rounded-lg shadow overflow-hidden">
+    <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+            <tr>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    用途名
+                </th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    業界
+                </th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    説明
+                </th>
+                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    操作
+                </th>
+            </tr>
+        </thead>
+        <tbody class="bg-white divide-y divide-gray-200">
+            {% for usage in items %}
+            <tr class="hover:bg-gray-50">
+                <td class="px-6 py-4 whitespace-nowrap">
+                    <span class="font-medium text-gray-900">{{ usage.name }}</span>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {{ usage.industry.name if usage.industry else '-' }}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {{ usage.description | truncate(50) if usage.description else '-' }}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                    <button onclick='openUsageModal({{ usage | tojson }})'
+                            class="text-indigo-600 hover:text-indigo-900 mr-3">
+                        編集
+                    </button>
+                    <button onclick='openDeleteModal("{{ usage.id }}", "{{ usage.name }}")'
+                            class="text-red-600 hover:text-red-900">
+                        削除
+                    </button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Pagination -->
+{% if total > limit %}
+<div class="mt-4 flex items-center justify-between">
+    <div class="text-sm text-gray-700">
+        全 {{ total }} 件中 {{ skip + 1 }} - {{ [skip + limit, total] | min }} 件を表示
+    </div>
+    <div class="flex space-x-2">
+        {% if skip > 0 %}
+        <button hx-get="/api/usages?skip={{ [skip - limit, 0] | max }}&limit={{ limit }}"
+                hx-target="#usage-list"
+                hx-swap="innerHTML"
+                class="px-3 py-1 bg-white border border-gray-300 rounded text-sm hover:bg-gray-50">
+            前へ
+        </button>
+        {% endif %}
+        {% if skip + limit < total %}
+        <button hx-get="/api/usages?skip={{ skip + limit }}&limit={{ limit }}"
+                hx-target="#usage-list"
+                hx-swap="innerHTML"
+                class="px-3 py-1 bg-white border border-gray-300 rounded text-sm hover:bg-gray-50">
+            次へ
+        </button>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+{% else %}
+<div class="text-center py-12 bg-white rounded-lg shadow">
+    <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+    </svg>
+    <h3 class="mt-2 text-sm font-medium text-gray-900">用途が見つかりません</h3>
+    <p class="mt-1 text-sm text-gray-500">検索条件を変更するか、新しい用途を追加してください。</p>
+</div>
+{% endif %}

@@ -1,0 +1,189 @@
+<!-- Comment Input Form Component -->
+<!-- Usage: {% include 'components/comment_form.html' with media_id=media.id, current_user=current_user, csrf_token=csrf_token %} -->
+
+<div class="comment-form bg-white rounded-lg p-4 border border-gray-200">
+    {% if current_user %}
+    <form id="comment-form-{{ media_id }}"
+          hx-post="/api/medias/{{ media_id }}/comments"
+          hx-target="#comments-list-{{ media_id }}"
+          hx-swap="afterbegin"
+          hx-on::after-request="this.reset()"
+          hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'>
+
+        <div class="flex items-start space-x-3">
+            <!-- User Avatar -->
+            <div class="flex-shrink-0">
+                <div class="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center">
+                    <span class="text-primary-600 font-medium text-sm">
+                        {{ current_user.display_name[0] if current_user.display_name else current_user.username[0] }}
+                    </span>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="flex-1">
+                <!-- Main Text Input -->
+                <div class="relative">
+                    <textarea name="content"
+                              id="comment-input-{{ media_id }}"
+                              placeholder="コメントを入力..."
+                              maxlength="1000"
+                              rows="3"
+                              required
+                              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 resize-none"
+                              oninput="updateCharCount('{{ media_id }}')"></textarea>
+                    <div class="absolute bottom-2 right-2 text-xs text-gray-400">
+                        <span id="char-count-{{ media_id }}">0</span>/1000
+                    </div>
+                </div>
+
+                <!-- Optional: Position Input (for images) -->
+                <div id="position-input-{{ media_id }}" class="hidden mt-3 p-3 bg-gray-50 rounded-lg">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm font-medium text-gray-700">位置指定</span>
+                        <button type="button" onclick="clearPosition('{{ media_id }}')"
+                                class="text-xs text-gray-500 hover:text-gray-700">
+                            クリア
+                        </button>
+                    </div>
+                    <div class="flex space-x-4">
+                        <div class="flex-1">
+                            <label class="block text-xs text-gray-500 mb-1">X座標 (%)</label>
+                            <input type="number" name="position_x" id="position-x-{{ media_id }}"
+                                   min="0" max="100" step="0.1"
+                                   class="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-primary-500">
+                        </div>
+                        <div class="flex-1">
+                            <label class="block text-xs text-gray-500 mb-1">Y座標 (%)</label>
+                            <input type="number" name="position_y" id="position-y-{{ media_id }}"
+                                   min="0" max="100" step="0.1"
+                                   class="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-primary-500">
+                        </div>
+                    </div>
+                    <p class="mt-2 text-xs text-gray-500">画像上でクリックして位置を指定できます</p>
+                </div>
+
+                <!-- Optional: Video Time Input (for videos) -->
+                <div id="video-time-input-{{ media_id }}" class="hidden mt-3 p-3 bg-gray-50 rounded-lg">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm font-medium text-gray-700">動画時間</span>
+                        <button type="button" onclick="clearVideoTime('{{ media_id }}')"
+                                class="text-xs text-gray-500 hover:text-gray-700">
+                            クリア
+                        </button>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <input type="number" name="video_time" id="video-time-{{ media_id }}"
+                               min="0" placeholder="秒"
+                               class="w-24 px-2 py-1 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-primary-500">
+                        <span class="text-sm text-gray-500">秒</span>
+                        <button type="button" onclick="setCurrentVideoTime('{{ media_id }}')"
+                                class="text-xs text-primary-600 hover:text-primary-700 font-medium">
+                            現在の位置
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex items-center justify-between mt-3">
+                    <div class="flex space-x-2">
+                        <!-- Position Toggle (shown for images) -->
+                        <button type="button" onclick="togglePositionInput('{{ media_id }}')"
+                                id="position-toggle-{{ media_id }}"
+                                class="hidden p-2 text-gray-500 hover:text-primary-600 hover:bg-gray-100 rounded transition-colors"
+                                title="位置を指定">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                      d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                      d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            </svg>
+                        </button>
+
+                        <!-- Video Time Toggle (shown for videos) -->
+                        <button type="button" onclick="toggleVideoTimeInput('{{ media_id }}')"
+                                id="video-time-toggle-{{ media_id }}"
+                                class="hidden p-2 text-gray-500 hover:text-primary-600 hover:bg-gray-100 rounded transition-colors"
+                                title="動画時間を指定">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                      d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                      d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <button type="submit"
+                            class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                        コメントする
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+    {% else %}
+    <!-- Guest prompt -->
+    <div class="text-center py-4">
+        <p class="text-gray-600 mb-3">コメントするにはログインが必要です</p>
+        <a href="/auth/login" class="inline-block px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
+            ログイン
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function updateCharCount(mediaId) {
+    const textarea = document.getElementById('comment-input-' + mediaId);
+    const counter = document.getElementById('char-count-' + mediaId);
+    counter.textContent = textarea.value.length;
+}
+
+function togglePositionInput(mediaId) {
+    const positionInput = document.getElementById('position-input-' + mediaId);
+    positionInput.classList.toggle('hidden');
+}
+
+function toggleVideoTimeInput(mediaId) {
+    const videoTimeInput = document.getElementById('video-time-input-' + mediaId);
+    videoTimeInput.classList.toggle('hidden');
+}
+
+function clearPosition(mediaId) {
+    document.getElementById('position-x-' + mediaId).value = '';
+    document.getElementById('position-y-' + mediaId).value = '';
+}
+
+function clearVideoTime(mediaId) {
+    document.getElementById('video-time-' + mediaId).value = '';
+}
+
+function setCurrentVideoTime(mediaId) {
+    // Dispatch event for video player to respond with current time
+    const event = new CustomEvent('getCurrentVideoTime', {
+        detail: {
+            callback: function(time) {
+                document.getElementById('video-time-' + mediaId).value = Math.floor(time);
+            }
+        }
+    });
+    document.dispatchEvent(event);
+}
+
+// Enable position/video time toggles based on media type
+function initCommentForm(mediaId, mediaType) {
+    if (mediaType === 'image') {
+        document.getElementById('position-toggle-' + mediaId).classList.remove('hidden');
+    } else if (mediaType === 'video' || mediaType === 'youtube') {
+        document.getElementById('video-time-toggle-' + mediaId).classList.remove('hidden');
+    }
+}
+
+// Set position from image click
+function setPositionFromClick(mediaId, x, y) {
+    document.getElementById('position-x-' + mediaId).value = x.toFixed(1);
+    document.getElementById('position-y-' + mediaId).value = y.toFixed(1);
+    document.getElementById('position-input-' + mediaId).classList.remove('hidden');
+}
+</script>

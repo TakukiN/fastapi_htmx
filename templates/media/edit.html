@@ -1,0 +1,339 @@
+{% extends "base.html" %}
+
+{% block title %}{{ media.title or 'メディア' }}の編集{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    <!-- Breadcrumb -->
+    <nav class="mb-6 text-sm">
+        <ol class="flex items-center space-x-2">
+            <li><a href="/" class="text-gray-500 hover:text-primary-600">ホーム</a></li>
+            <li class="text-gray-400">/</li>
+            <li><a href="/media" class="text-gray-500 hover:text-primary-600">メディア</a></li>
+            <li class="text-gray-400">/</li>
+            <li><a href="/media/{{ media.id }}" class="text-gray-500 hover:text-primary-600">{{ media.title or 'タイトルなし' }}</a></li>
+            <li class="text-gray-400">/</li>
+            <li class="text-gray-900">編集</li>
+        </ol>
+    </nav>
+
+    <!-- Edit form -->
+    <div class="bg-white rounded-lg shadow-sm">
+        <div class="p-6 border-b border-gray-200">
+            <h1 class="text-2xl font-bold text-gray-900">メディア編集</h1>
+        </div>
+
+        <form hx-put="/api/medias/{{ media.id }}"
+              hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'
+              hx-target="#edit-result"
+              hx-swap="innerHTML"
+              class="p-6 space-y-6">
+
+            <!-- Preview -->
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-700 mb-2">プレビュー</label>
+                <div class="bg-gray-100 rounded-lg overflow-hidden max-w-md">
+                    {% if media.type == 'image' %}
+                    <img src="/api/medias/{{ media.id }}/thumbnail"
+                         alt="{{ media.title }}"
+                         class="w-full h-auto">
+                    {% elif media.type == 'video' %}
+                    <video controls class="w-full" poster="/api/medias/{{ media.id }}/thumbnail">
+                        <source src="/api/medias/{{ media.id }}/view" type="video/mp4">
+                    </video>
+                    {% elif media.type == 'youtube' %}
+                    <div class="aspect-video">
+                        <iframe src="https://www.youtube.com/embed/{{ media.youtube_id }}"
+                                class="w-full h-full"
+                                frameborder="0"
+                                allowfullscreen></iframe>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Title -->
+            <div>
+                <label for="title" class="block text-sm font-medium text-gray-700 mb-1">
+                    タイトル
+                </label>
+                <input type="text" name="title" id="title"
+                       value="{{ media.title or '' }}"
+                       placeholder="タイトルを入力"
+                       class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+            </div>
+
+            <!-- Description -->
+            <div>
+                <label for="description" class="block text-sm font-medium text-gray-700 mb-1">
+                    説明
+                </label>
+                <textarea name="description" id="description" rows="4"
+                          placeholder="説明を入力"
+                          class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">{{ media.description or '' }}</textarea>
+            </div>
+
+            <!-- Shot date -->
+            <div>
+                <label for="shot_at" class="block text-sm font-medium text-gray-700 mb-1">
+                    撮影日
+                </label>
+                <input type="datetime-local" name="shot_at" id="shot_at"
+                       value="{{ media.shot_at.strftime('%Y-%m-%dT%H:%M') if media.shot_at else '' }}"
+                       class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+            </div>
+
+            <!-- Tags -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                    タグ
+                </label>
+
+                <!-- Current tags -->
+                <div id="current-tags" class="flex flex-wrap gap-2 mb-3">
+                    {% for tag in media.tags %}
+                    <span class="tag-item inline-flex items-center px-3 py-1 bg-primary-100 text-primary-700 rounded-full text-sm"
+                          data-tag-id="{{ tag.id }}">
+                        {{ tag.name }}
+                        <button type="button" onclick="removeTag('{{ tag.id }}', '{{ tag.name }}')"
+                                class="ml-1 text-primary-500 hover:text-primary-700">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </span>
+                    {% endfor %}
+                </div>
+
+                <!-- Add tag input -->
+                <div class="flex space-x-2">
+                    <div class="flex-1 relative">
+                        <input type="text" id="tag-input"
+                               placeholder="タグを追加"
+                               autocomplete="off"
+                               hx-get="/api/tags/suggest"
+                               hx-trigger="keyup changed delay:300ms"
+                               hx-target="#tag-suggestions"
+                               hx-swap="innerHTML"
+                               class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                        <div id="tag-suggestions"
+                             class="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg hidden"></div>
+                    </div>
+                    <button type="button" onclick="addTag()"
+                            class="px-4 py-2 bg-gray-100 text-gray-700 rounded-md hover:bg-gray-200">
+                        追加
+                    </button>
+                </div>
+                <p class="mt-1 text-xs text-gray-500">最大20個まで設定できます</p>
+
+                <!-- Hidden input for tag names -->
+                <input type="hidden" name="tag_names" id="tag-names-input"
+                       value="{{ media.tags|map(attribute='name')|join(', ') }}">
+            </div>
+
+            <!-- File info (read only) -->
+            <div class="bg-gray-50 rounded-lg p-4">
+                <h3 class="text-sm font-medium text-gray-700 mb-3">ファイル情報</h3>
+                <dl class="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                        <dt class="text-gray-500">種別</dt>
+                        <dd class="text-gray-900">
+                            {% if media.type == 'video' %}動画
+                            {% elif media.type == 'youtube' %}YouTube
+                            {% else %}画像{% endif %}
+                        </dd>
+                    </div>
+                    {% if media.file_path %}
+                    <div>
+                        <dt class="text-gray-500">ファイルパス</dt>
+                        <dd class="text-gray-900 truncate" title="{{ media.file_path }}">{{ media.file_path }}</dd>
+                    </div>
+                    {% endif %}
+                    <div>
+                        <dt class="text-gray-500">登録日</dt>
+                        <dd class="text-gray-900">{{ media.created_at.strftime('%Y年%m月%d日 %H:%M') }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-gray-500">閲覧数</dt>
+                        <dd class="text-gray-900">{{ media.view_count or 0 }}</dd>
+                    </div>
+                </dl>
+            </div>
+
+            <!-- Result container -->
+            <div id="edit-result"></div>
+
+            <!-- Actions -->
+            <div class="flex justify-between pt-4 border-t border-gray-200">
+                <button type="button" onclick="confirmDelete()"
+                        class="px-4 py-2 text-red-600 hover:bg-red-50 rounded-lg">
+                    削除
+                </button>
+                <div class="flex space-x-3">
+                    <a href="/media/{{ media.id }}"
+                       class="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg">
+                        キャンセル
+                    </a>
+                    <button type="submit"
+                            class="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">
+                        保存
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Delete confirmation modal -->
+<div id="delete-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">削除の確認</h3>
+        <p class="text-gray-600 mb-6">このメディアを削除しますか？この操作は取り消せません。</p>
+        <div class="flex justify-end space-x-3">
+            <button onclick="closeDeleteModal()"
+                    class="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg">
+                キャンセル
+            </button>
+            <form hx-delete="/api/medias/{{ media.id }}"
+                  hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'>
+                <button type="submit"
+                        class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
+                    削除する
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Tag management
+    let currentTags = {{ media.tags|map(attribute='name')|list|tojson|safe }};
+    const maxTags = 20;
+
+    function updateTagInput() {
+        document.getElementById('tag-names-input').value = currentTags.join(', ');
+    }
+
+    function addTag(tagName) {
+        const input = document.getElementById('tag-input');
+        const name = tagName || input.value.trim();
+
+        if (!name) return;
+        if (currentTags.length >= maxTags) {
+            alert('タグは最大20個までです');
+            return;
+        }
+        if (currentTags.includes(name)) {
+            alert('このタグは既に追加されています');
+            return;
+        }
+
+        currentTags.push(name);
+        updateTagInput();
+
+        // Add tag element
+        const container = document.getElementById('current-tags');
+        const tagEl = document.createElement('span');
+        tagEl.className = 'tag-item inline-flex items-center px-3 py-1 bg-primary-100 text-primary-700 rounded-full text-sm';
+        tagEl.innerHTML = `
+            ${name}
+            <button type="button" onclick="removeTag(null, '${name}')" class="ml-1 text-primary-500 hover:text-primary-700">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        `;
+        container.appendChild(tagEl);
+
+        input.value = '';
+        hideSuggestions();
+    }
+
+    function removeTag(tagId, tagName) {
+        currentTags = currentTags.filter(t => t !== tagName);
+        updateTagInput();
+
+        // Remove tag element
+        const container = document.getElementById('current-tags');
+        const tagEls = container.querySelectorAll('.tag-item');
+        tagEls.forEach(el => {
+            if (el.textContent.trim().startsWith(tagName)) {
+                el.remove();
+            }
+        });
+    }
+
+    // Tag suggestions
+    function showSuggestions(suggestions) {
+        const container = document.getElementById('tag-suggestions');
+        if (suggestions.length === 0) {
+            container.classList.add('hidden');
+            return;
+        }
+
+        container.innerHTML = suggestions.map(tag => `
+            <button type="button"
+                    onclick="addTag('${tag.name}')"
+                    class="w-full px-4 py-2 text-left hover:bg-gray-100 text-sm">
+                ${tag.name}
+            </button>
+        `).join('');
+        container.classList.remove('hidden');
+    }
+
+    function hideSuggestions() {
+        document.getElementById('tag-suggestions').classList.add('hidden');
+    }
+
+    // Enter key to add tag
+    document.getElementById('tag-input').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            addTag();
+        }
+    });
+
+    // Hide suggestions on click outside
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('#tag-input') && !e.target.closest('#tag-suggestions')) {
+            hideSuggestions();
+        }
+    });
+
+    // Process tag suggestions from HTMX
+    document.body.addEventListener('htmx:afterSwap', function(event) {
+        if (event.detail.target.id === 'tag-suggestions') {
+            const container = document.getElementById('tag-suggestions');
+            if (container.children.length > 0) {
+                container.classList.remove('hidden');
+            } else {
+                container.classList.add('hidden');
+            }
+        }
+    });
+
+    // Delete confirmation
+    function confirmDelete() {
+        document.getElementById('delete-modal').classList.remove('hidden');
+    }
+
+    function closeDeleteModal() {
+        document.getElementById('delete-modal').classList.add('hidden');
+    }
+
+    // Handle successful update
+    document.body.addEventListener('htmx:afterSwap', function(event) {
+        if (event.detail.target.id === 'edit-result') {
+            const result = event.detail.target;
+            if (result.querySelector('.success')) {
+                setTimeout(() => {
+                    window.location.href = '/media/{{ media.id }}';
+                }, 1500);
+            }
+        }
+    });
+</script>
+{% endblock %}

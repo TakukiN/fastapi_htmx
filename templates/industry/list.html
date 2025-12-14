@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+
+{% block title %}業界一覧{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">業界一覧</h1>
+            <p class="text-gray-600 mt-1">業界カテゴリを管理します</p>
+        </div>
+        <button type="button" onclick="openIndustryModal()"
+                class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center">
+            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+            </svg>
+            業界を追加
+        </button>
+    </div>
+
+    <!-- Search -->
+    <div class="bg-white rounded-lg shadow p-4 mb-6">
+        <div class="flex items-center space-x-4">
+            <div class="flex-1">
+                <input type="text" name="search"
+                       placeholder="業界名で検索..."
+                       hx-get="/api/industries"
+                       hx-trigger="keyup changed delay:300ms"
+                       hx-target="#industry-list"
+                       class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+            </div>
+        </div>
+    </div>
+
+    <!-- Industry List -->
+    <div id="industry-list"
+         hx-get="/api/industries"
+         hx-trigger="load"
+         hx-target="this"
+         hx-swap="innerHTML">
+        <div class="text-center py-12">
+            <svg class="animate-spin h-8 w-8 mx-auto text-primary-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p class="text-gray-500 mt-2">読み込み中...</p>
+        </div>
+    </div>
+</div>
+
+<!-- Industry Modal -->
+<div id="industry-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
+        <div class="flex items-center justify-between p-6 border-b border-gray-200">
+            <h2 class="text-xl font-semibold text-gray-900" id="modal-title">業界を追加</h2>
+            <button onclick="closeIndustryModal()" class="text-gray-400 hover:text-gray-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <form id="industry-form" class="p-6 space-y-4">
+            <input type="hidden" name="id" id="industry-id" value="">
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">
+                    業界名 <span class="text-red-500">*</span>
+                </label>
+                <input type="text" name="name" id="industry-name" required
+                       placeholder="例: 製造業、IT・通信、小売業"
+                       class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">
+                    説明
+                </label>
+                <textarea name="description" id="industry-description" rows="3"
+                          placeholder="業界の説明を入力（任意）"
+                          class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"></textarea>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">
+                    表示順
+                </label>
+                <input type="number" name="sort_order" id="industry-sort-order"
+                       value="0" min="0"
+                       class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                <p class="mt-1 text-sm text-gray-500">数字が小さいほど上に表示されます</p>
+            </div>
+
+            <div class="flex justify-end space-x-3 pt-4">
+                <button type="button" onclick="closeIndustryModal()"
+                        class="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg">
+                    キャンセル
+                </button>
+                <button type="submit"
+                        class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">
+                    保存
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div id="delete-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">業界を削除</h3>
+        <p class="text-gray-600 mb-6" id="delete-message">
+            この業界を削除してもよろしいですか？
+        </p>
+        <div class="flex justify-end space-x-3">
+            <button type="button" onclick="closeDeleteModal()"
+                    class="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg">
+                キャンセル
+            </button>
+            <button type="button" onclick="confirmDelete()"
+                    class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
+                削除する
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let deleteTargetId = null;
+
+    function openIndustryModal(industry = null) {
+        if (industry) {
+            document.getElementById('modal-title').textContent = '業界を編集';
+            document.getElementById('industry-id').value = industry.id;
+            document.getElementById('industry-name').value = industry.name;
+            document.getElementById('industry-description').value = industry.description || '';
+            document.getElementById('industry-sort-order').value = industry.sort_order || 0;
+        } else {
+            document.getElementById('modal-title').textContent = '業界を追加';
+            document.getElementById('industry-form').reset();
+            document.getElementById('industry-id').value = '';
+        }
+        document.getElementById('industry-modal').classList.remove('hidden');
+    }
+
+    function closeIndustryModal() {
+        document.getElementById('industry-modal').classList.add('hidden');
+    }
+
+    function openDeleteModal(id, name) {
+        deleteTargetId = id;
+        document.getElementById('delete-message').textContent = `「${name}」を削除してもよろしいですか？`;
+        document.getElementById('delete-modal').classList.remove('hidden');
+    }
+
+    function closeDeleteModal() {
+        document.getElementById('delete-modal').classList.add('hidden');
+        deleteTargetId = null;
+    }
+
+    async function confirmDelete() {
+        if (!deleteTargetId) return;
+
+        try {
+            const response = await fetch(`/api/industries/${deleteTargetId}`, {
+                method: 'DELETE',
+                headers: {
+                    'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+                }
+            });
+
+            if (response.ok) {
+                closeDeleteModal();
+                htmx.trigger('#industry-list', 'load');
+            } else {
+                const error = await response.json();
+                alert(error.error?.message || '削除に失敗しました');
+            }
+        } catch (error) {
+            alert('通信エラーが発生しました');
+        }
+    }
+
+    document.getElementById('industry-form').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const formData = new FormData(this);
+        const id = formData.get('id');
+        const data = {
+            name: formData.get('name'),
+            description: formData.get('description') || null,
+            sort_order: parseInt(formData.get('sort_order')) || 0
+        };
+
+        const url = id ? `/api/industries/${id}` : '/api/industries';
+        const method = id ? 'PUT' : 'POST';
+
+        try {
+            const response = await fetch(url, {
+                method: method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+                },
+                body: JSON.stringify(data)
+            });
+
+            if (response.ok) {
+                closeIndustryModal();
+                htmx.trigger('#industry-list', 'load');
+            } else {
+                const error = await response.json();
+                alert(error.error?.message || '保存に失敗しました');
+            }
+        } catch (error) {
+            alert('通信エラーが発生しました');
+        }
+    });
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeIndustryModal();
+            closeDeleteModal();
+        }
+    });
+</script>
+{% endblock %}

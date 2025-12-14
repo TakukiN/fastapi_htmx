@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}プロフィール編集{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <h1 class="text-2xl font-bold text-gray-800 mb-6">プロフィール編集</h1>
+
+    <div class="card">
+        <!-- Message area -->
+        <div id="profile-message" class="hidden mb-4 p-4 rounded-lg"></div>
+
+        <form hx-put="/api/auth/profile"
+              hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'
+              hx-on::after-request="handleProfileResponse(event)">
+
+            <div class="mb-4">
+                <label for="username" class="label">ユーザー名</label>
+                <input type="text" id="username" value="{{ current_user.username }}"
+                       class="input bg-gray-100" readonly disabled>
+                <p class="text-sm text-gray-500 mt-1">ユーザー名は変更できません</p>
+            </div>
+
+            <div class="mb-4">
+                <label for="email" class="label">メールアドレス</label>
+                <input type="email" id="email" name="email"
+                       value="{{ current_user.email }}"
+                       class="input"
+                       placeholder="email@example.com">
+            </div>
+
+            <div class="mb-6">
+                <label for="display_name" class="label">表示名</label>
+                <input type="text" id="display_name" name="display_name"
+                       value="{{ current_user.display_name or '' }}"
+                       maxlength="100"
+                       class="input"
+                       placeholder="田中 太郎">
+            </div>
+
+            <div class="flex justify-end space-x-4">
+                <a href="/" class="btn btn-secondary">キャンセル</a>
+                <button type="submit" class="btn btn-primary">
+                    <span class="htmx-indicator spinner inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></span>
+                    保存
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Password Change Section -->
+    <div class="card mt-6">
+        <h2 class="text-xl font-bold text-gray-800 mb-4">パスワード変更</h2>
+
+        <a href="/auth/password" class="btn btn-secondary">
+            パスワードを変更する
+        </a>
+    </div>
+</div>
+
+<script>
+function handleProfileResponse(event) {
+    const messageDiv = document.getElementById('profile-message');
+    messageDiv.classList.remove('hidden', 'bg-green-100', 'text-green-700', 'bg-red-100', 'text-red-700');
+
+    if (event.detail.successful) {
+        messageDiv.classList.add('bg-green-100', 'text-green-700');
+        messageDiv.textContent = 'プロフィールを更新しました';
+    } else {
+        messageDiv.classList.add('bg-red-100', 'text-red-700');
+        try {
+            const response = JSON.parse(event.detail.xhr.response);
+            messageDiv.textContent = response.error?.message || '更新に失敗しました';
+        } catch (e) {
+            messageDiv.textContent = '更新に失敗しました';
+        }
+    }
+}
+</script>
+{% endblock %}

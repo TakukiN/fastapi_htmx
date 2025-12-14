@@ -1,0 +1,40 @@
+# Core Framework
+fastapi>=0.109.0
+uvicorn[standard]>=0.27.0
+
+# Database
+sqlalchemy[asyncio]>=2.0.25
+asyncpg>=0.29.0
+alembic>=1.13.1
+
+# Data Validation
+pydantic>=2.5.3
+pydantic-settings>=2.1.0
+
+# Template Engine
+jinja2>=3.1.3
+
+# Redis (Session/Cache)
+redis>=5.0.1
+
+# Security
+passlib[bcrypt]>=1.7.4
+python-jose[cryptography]>=3.3.0
+
+# HTTP Client
+httpx>=0.26.0
+
+# File Processing
+python-multipart>=0.0.6
+pillow>=10.2.0
+aiofiles>=23.2.1
+
+# Development Dependencies
+pytest>=7.4.4
+pytest-asyncio>=0.23.3
+pytest-cov>=4.1.0
+mypy>=1.8.0
+ruff>=0.1.14
+black>=24.1.1
+isort>=5.13.2
+pre-commit>=3.6.0

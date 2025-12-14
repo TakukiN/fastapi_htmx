@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block title %}メディア一覧{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <!-- Page header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-8">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">メディア一覧</h1>
+            <p class="mt-1 text-sm text-gray-500">登録されているすべてのメディアを表示します</p>
+        </div>
+
+        <!-- Actions -->
+        <div class="mt-4 sm:mt-0 flex space-x-3">
+            <!-- View mode toggle -->
+            <div class="flex border border-gray-300 rounded-lg overflow-hidden">
+                <button id="grid-view-btn"
+                        onclick="setViewMode('grid')"
+                        class="px-3 py-2 bg-primary-100 text-primary-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+                    </svg>
+                </button>
+                <button id="list-view-btn"
+                        onclick="setViewMode('list')"
+                        class="px-3 py-2 hover:bg-gray-100">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Register button -->
+            {% if current_user %}
+            <button onclick="openRegisterModal()"
+                    class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center">
+                <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                新規登録
+            </button>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="bg-white rounded-lg shadow-sm p-4 mb-6">
+        <form hx-get="/media"
+              hx-target="#media-gallery"
+              hx-push-url="true"
+              class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Media type filter -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">メディア種別</label>
+                <select name="media_type" class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                    <option value="">すべて</option>
+                    <option value="image" {% if filters.media_type == 'image' %}selected{% endif %}>画像</option>
+                    <option value="video" {% if filters.media_type == 'video' %}selected{% endif %}>動画</option>
+                    <option value="youtube" {% if filters.media_type == 'youtube' %}selected{% endif %}>YouTube</option>
+                </select>
+            </div>
+
+            <!-- Sort order -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">並び順</label>
+                <select name="order_by" class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                    <option value="created_at" {% if filters.order_by == 'created_at' %}selected{% endif %}>登録日</option>
+                    <option value="shot_at" {% if filters.order_by == 'shot_at' %}selected{% endif %}>撮影日</option>
+                    <option value="view_count" {% if filters.order_by == 'view_count' %}selected{% endif %}>閲覧数</option>
+                    <option value="title" {% if filters.order_by == 'title' %}selected{% endif %}>タイトル</option>
+                </select>
+            </div>
+
+            <!-- Sort direction -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">順序</label>
+                <select name="order_desc" class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                    <option value="true" {% if filters.order_desc %}selected{% endif %}>降順</option>
+                    <option value="false" {% if not filters.order_desc %}selected{% endif %}>昇順</option>
+                </select>
+            </div>
+
+            <!-- Filter button -->
+            <div class="flex items-end">
+                <button type="submit"
+                        class="w-full px-4 py-2 bg-gray-100 text-gray-700 rounded-md hover:bg-gray-200 flex items-center justify-center">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
+                    </svg>
+                    フィルター適用
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Media gallery -->
+    <div id="media-gallery">
+        {% include "components/gallery.html" %}
+    </div>
+</div>
+
+<!-- Register Modal -->
+{% include "media/register_modal.html" %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // View mode toggle
+    function setViewMode(mode) {
+        const grid = document.getElementById('gallery-grid');
+        const gridBtn = document.getElementById('grid-view-btn');
+        const listBtn = document.getElementById('list-view-btn');
+
+        // Update button styles regardless of grid existence
+        if (mode === 'grid') {
+            if (gridBtn) {
+                gridBtn.classList.add('bg-primary-100', 'text-primary-600');
+                gridBtn.classList.remove('hover:bg-gray-100');
+            }
+            if (listBtn) {
+                listBtn.classList.remove('bg-primary-100', 'text-primary-600');
+                listBtn.classList.add('hover:bg-gray-100');
+            }
+            if (grid) {
+                grid.classList.remove('grid-cols-1');
+                grid.classList.add('grid-cols-1', 'sm:grid-cols-2', 'md:grid-cols-3', 'lg:grid-cols-4');
+            }
+        } else {
+            if (listBtn) {
+                listBtn.classList.add('bg-primary-100', 'text-primary-600');
+                listBtn.classList.remove('hover:bg-gray-100');
+            }
+            if (gridBtn) {
+                gridBtn.classList.remove('bg-primary-100', 'text-primary-600');
+                gridBtn.classList.add('hover:bg-gray-100');
+            }
+            if (grid) {
+                grid.classList.remove('sm:grid-cols-2', 'md:grid-cols-3', 'lg:grid-cols-4');
+                grid.classList.add('grid-cols-1');
+            }
+        }
+
+        localStorage.setItem('mediaViewMode', mode);
+    }
+
+    // Open register modal
+    function openRegisterModal() {
+        document.getElementById('register-modal').classList.remove('hidden');
+    }
+
+    // Close register modal
+    function closeRegisterModal() {
+        document.getElementById('register-modal').classList.add('hidden');
+    }
+
+    // Load saved view mode
+    document.addEventListener('DOMContentLoaded', function() {
+        const savedMode = localStorage.getItem('mediaViewMode');
+        if (savedMode) {
+            setViewMode(savedMode);
+        }
+    });
+</script>
+{% endblock %}

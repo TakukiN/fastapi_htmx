@@ -1,0 +1,337 @@
+{% extends "base.html" %}
+
+{% block title %}ダッシュボード - {{ super() }}{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-8">
+    <!-- Header -->
+    <div class="mb-8">
+        <h1 class="text-2xl font-bold text-gray-900">ダッシュボード</h1>
+        <p class="mt-1 text-gray-600">システム全体の統計とKPI達成状況</p>
+    </div>
+
+    <!-- Summary Cards -->
+    <div id="summary-cards"
+         class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8"
+         hx-get="/api/dashboard/summary"
+         hx-trigger="load"
+         hx-swap="innerHTML">
+        <!-- Loading placeholder -->
+        {% for _ in range(6) %}
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 animate-pulse">
+            <div class="h-4 bg-gray-200 rounded w-20 mb-2"></div>
+            <div class="h-8 bg-gray-200 rounded w-16"></div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Period Summary -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-semibold text-gray-900">期間サマリー</h2>
+            <select id="period-days" onchange="loadPeriodSummary()"
+                    class="border border-gray-300 rounded-lg px-3 py-1 text-sm">
+                <option value="7">過去7日</option>
+                <option value="30" selected>過去30日</option>
+                <option value="90">過去90日</option>
+            </select>
+        </div>
+        <div id="period-summary"
+             class="grid grid-cols-2 md:grid-cols-4 gap-4"
+             hx-get="/api/dashboard/period-summary?days=30"
+             hx-trigger="load"
+             hx-swap="innerHTML">
+            <!-- Loading placeholder -->
+            {% for _ in range(4) %}
+            <div class="text-center p-4 bg-gray-50 rounded-lg animate-pulse">
+                <div class="h-4 bg-gray-200 rounded w-20 mx-auto mb-2"></div>
+                <div class="h-8 bg-gray-200 rounded w-12 mx-auto"></div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- KPI Status -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">KPI達成状況</h2>
+        <div id="kpi-status"
+             hx-get="/api/dashboard/kpi"
+             hx-trigger="load"
+             hx-swap="innerHTML">
+            <!-- Loading placeholder -->
+            <div class="space-y-4">
+                {% for _ in range(4) %}
+                <div class="animate-pulse">
+                    <div class="flex justify-between mb-2">
+                        <div class="h-4 bg-gray-200 rounded w-32"></div>
+                        <div class="h-4 bg-gray-200 rounded w-16"></div>
+                    </div>
+                    <div class="h-2 bg-gray-200 rounded w-full"></div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Trends Chart -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-semibold text-gray-900">推移グラフ</h2>
+            <div class="flex gap-2">
+                <select id="trend-days" onchange="loadTrends()"
+                        class="border border-gray-300 rounded-lg px-3 py-1 text-sm">
+                    <option value="7">7日</option>
+                    <option value="30" selected>30日</option>
+                    <option value="90">90日</option>
+                </select>
+                <select id="trend-interval" onchange="loadTrends()"
+                        class="border border-gray-300 rounded-lg px-3 py-1 text-sm">
+                    <option value="daily" selected>日別</option>
+                    <option value="weekly">週別</option>
+                </select>
+            </div>
+        </div>
+        <div id="trends-chart" class="h-64">
+            <!-- Chart will be rendered here -->
+            <div class="h-full flex items-center justify-center text-gray-500">
+                グラフを読み込み中...
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <!-- User Stats -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">ユーザー統計</h2>
+            <div id="user-stats"
+                 hx-get="/api/dashboard/users"
+                 hx-trigger="load"
+                 hx-swap="innerHTML">
+                <div class="animate-pulse space-y-3">
+                    {% for _ in range(4) %}
+                    <div class="h-4 bg-gray-200 rounded"></div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Media Stats -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">メディア統計</h2>
+            <div id="media-stats"
+                 hx-get="/api/dashboard/medias"
+                 hx-trigger="load"
+                 hx-swap="innerHTML">
+                <div class="animate-pulse space-y-3">
+                    {% for _ in range(4) %}
+                    <div class="h-4 bg-gray-200 rounded"></div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function loadPeriodSummary() {
+    const days = document.getElementById('period-days').value;
+    htmx.ajax('GET', `/api/dashboard/period-summary?days=${days}`, {
+        target: '#period-summary',
+        swap: 'innerHTML'
+    });
+}
+
+function loadTrends() {
+    const days = document.getElementById('trend-days').value;
+    const interval = document.getElementById('trend-interval').value;
+    htmx.ajax('GET', `/api/dashboard/trends?days=${days}&interval=${interval}`, {
+        target: '#trends-chart',
+        swap: 'innerHTML'
+    });
+}
+
+function renderSummaryCards(data) {
+    const cards = [
+        { label: '総投稿数', value: data.total_medias, icon: '📷', color: 'blue' },
+        { label: '総コメント数', value: data.total_comments, icon: '💬', color: 'green' },
+        { label: '総いいね数', value: data.total_likes, icon: '❤️', color: 'red' },
+        { label: '総お気に入り', value: data.total_favorites, icon: '⭐', color: 'yellow' },
+        { label: '総ユーザー数', value: data.total_users, icon: '👤', color: 'purple' },
+        { label: '総閲覧数', value: data.total_views, icon: '👁️', color: 'gray' },
+    ];
+
+    return cards.map(card => `
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+            <div class="flex items-center justify-between">
+                <span class="text-sm text-gray-500">${card.label}</span>
+                <span class="text-xl">${card.icon}</span>
+            </div>
+            <p class="text-2xl font-bold text-gray-900 mt-2">${card.value.toLocaleString()}</p>
+        </div>
+    `).join('');
+}
+
+function renderPeriodSummary(data) {
+    const items = [
+        { label: '新規投稿', value: data.new_medias, trend: '+' },
+        { label: '新規コメント', value: data.new_comments, trend: '+' },
+        { label: '新規いいね', value: data.new_likes, trend: '+' },
+        { label: '新規ユーザー', value: data.new_users, trend: '+' },
+    ];
+
+    return items.map(item => `
+        <div class="text-center p-4 bg-gray-50 rounded-lg">
+            <p class="text-sm text-gray-500">${item.label}</p>
+            <p class="text-2xl font-bold text-primary-600 mt-1">
+                ${item.trend}${item.value.toLocaleString()}
+            </p>
+        </div>
+    `).join('');
+}
+
+function renderKPIStatus(data) {
+    let html = '<div class="space-y-4">';
+    data.kpis.forEach(kpi => {
+        const barColor = kpi.achievement_rate >= 100 ? 'bg-green-500' :
+                        kpi.achievement_rate >= 70 ? 'bg-yellow-500' : 'bg-red-500';
+        html += `
+            <div>
+                <div class="flex justify-between mb-1">
+                    <span class="text-sm font-medium text-gray-700">${kpi.name}</span>
+                    <span class="text-sm text-gray-500">
+                        ${kpi.actual} / ${kpi.target} (${kpi.achievement_rate}%)
+                    </span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2">
+                    <div class="${barColor} h-2 rounded-full transition-all duration-500"
+                         style="width: ${Math.min(kpi.achievement_rate, 100)}%"></div>
+                </div>
+            </div>
+        `;
+    });
+    html += `
+        <div class="mt-6 pt-4 border-t border-gray-200">
+            <div class="flex items-center justify-between">
+                <span class="font-medium text-gray-700">総合達成率</span>
+                <span class="text-2xl font-bold text-primary-600">${data.overall_achievement.toFixed(1)}%</span>
+            </div>
+        </div>
+    </div>`;
+    return html;
+}
+
+function renderUserStats(data) {
+    let roleHtml = Object.entries(data.by_role).map(([role, count]) => `
+        <div class="flex justify-between">
+            <span class="text-gray-600">${role}</span>
+            <span class="font-medium">${count}</span>
+        </div>
+    `).join('');
+
+    return `
+        <div class="space-y-4">
+            <div class="flex justify-between items-center pb-2 border-b border-gray-200">
+                <span class="text-gray-600">総ユーザー数</span>
+                <span class="text-xl font-bold text-primary-600">${data.total_users}</span>
+            </div>
+            <div>
+                <p class="text-sm font-medium text-gray-700 mb-2">ロール別</p>
+                ${roleHtml}
+            </div>
+            <div class="pt-2 border-t border-gray-200">
+                <div class="flex justify-between mb-1">
+                    <span class="text-gray-600">7日間アクティブ</span>
+                    <span class="font-medium text-green-600">${data.active_7days}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">30日間アクティブ</span>
+                    <span class="font-medium text-blue-600">${data.active_30days}</span>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function renderMediaStats(data) {
+    let typeHtml = Object.entries(data.by_type).map(([type, count]) => `
+        <div class="flex justify-between">
+            <span class="text-gray-600">${type}</span>
+            <span class="font-medium">${count}</span>
+        </div>
+    `).join('');
+
+    return `
+        <div class="space-y-4">
+            <div class="flex justify-between items-center pb-2 border-b border-gray-200">
+                <span class="text-gray-600">総メディア数</span>
+                <span class="text-xl font-bold text-primary-600">${data.total_medias}</span>
+            </div>
+            <div>
+                <p class="text-sm font-medium text-gray-700 mb-2">タイプ別</p>
+                ${typeHtml || '<p class="text-gray-400">データなし</p>'}
+            </div>
+        </div>
+    `;
+}
+
+function renderTrendsChart(data) {
+    // Simple text-based chart (in production, use a proper charting library)
+    return `
+        <div class="grid grid-cols-3 gap-4 h-full">
+            <div class="bg-gray-50 rounded-lg p-4">
+                <h4 class="font-medium text-gray-700 mb-2">投稿数</h4>
+                <div class="text-sm text-gray-500 space-y-1">
+                    ${data.medias.slice(-5).map(d => `<p>${d.date.slice(0, 10)}: ${d.count}</p>`).join('')}
+                </div>
+            </div>
+            <div class="bg-gray-50 rounded-lg p-4">
+                <h4 class="font-medium text-gray-700 mb-2">コメント数</h4>
+                <div class="text-sm text-gray-500 space-y-1">
+                    ${data.comments.slice(-5).map(d => `<p>${d.date.slice(0, 10)}: ${d.count}</p>`).join('')}
+                </div>
+            </div>
+            <div class="bg-gray-50 rounded-lg p-4">
+                <h4 class="font-medium text-gray-700 mb-2">いいね数</h4>
+                <div class="text-sm text-gray-500 space-y-1">
+                    ${data.likes.slice(-5).map(d => `<p>${d.date.slice(0, 10)}: ${d.count}</p>`).join('')}
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+// Listen for HTMX responses
+document.body.addEventListener('htmx:afterOnLoad', function(event) {
+    const targetId = event.detail.target.id;
+    try {
+        const data = JSON.parse(event.detail.xhr.responseText);
+        switch (targetId) {
+            case 'summary-cards':
+                event.detail.target.innerHTML = renderSummaryCards(data);
+                break;
+            case 'period-summary':
+                event.detail.target.innerHTML = renderPeriodSummary(data);
+                break;
+            case 'kpi-status':
+                event.detail.target.innerHTML = renderKPIStatus(data);
+                break;
+            case 'user-stats':
+                event.detail.target.innerHTML = renderUserStats(data);
+                break;
+            case 'media-stats':
+                event.detail.target.innerHTML = renderMediaStats(data);
+                break;
+            case 'trends-chart':
+                event.detail.target.innerHTML = renderTrendsChart(data);
+                break;
+        }
+    } catch (e) {
+        // Response might not be JSON
+    }
+});
+
+// Initial trends load
+document.addEventListener('DOMContentLoaded', loadTrends);
+</script>
+{% endblock %}

@@ -1,0 +1,397 @@
+{% extends "base.html" %}
+
+{% block title %}週次ハイライト - {{ super() }}{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-8">
+    <!-- Header -->
+    <div class="mb-8">
+        <h1 class="text-2xl font-bold text-gray-900">週次ハイライト</h1>
+        <p class="mt-1 text-gray-600">今週の人気投稿とおすすめコンテンツ</p>
+    </div>
+
+    <!-- Week Selector -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-8">
+        <div class="flex items-center justify-between">
+            <button onclick="changeWeek(-1)"
+                    class="p-2 rounded-lg hover:bg-gray-100 transition-colors">
+                <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+            </button>
+            <div class="text-center">
+                <p class="text-sm text-gray-500">対象週</p>
+                <p id="current-week" class="text-lg font-semibold text-gray-900">
+                    <!-- 週の日付が入る -->
+                </p>
+            </div>
+            <button onclick="changeWeek(1)"
+                    class="p-2 rounded-lg hover:bg-gray-100 transition-colors">
+                <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Stats Summary -->
+    <div id="highlight-stats"
+         class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8"
+         hx-get="/api/highlights/stats"
+         hx-trigger="load"
+         hx-swap="innerHTML">
+        {% for _ in range(4) %}
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 animate-pulse">
+            <div class="h-4 bg-gray-200 rounded w-20 mb-2"></div>
+            <div class="h-8 bg-gray-200 rounded w-16"></div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Highlights List -->
+        <div class="lg:col-span-2">
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+                <div class="p-4 border-b border-gray-200">
+                    <h2 class="text-lg font-semibold text-gray-900">トップ投稿</h2>
+                </div>
+                <div id="highlights-list"
+                     class="divide-y divide-gray-200"
+                     hx-get="/api/highlights/current"
+                     hx-trigger="load"
+                     hx-swap="innerHTML">
+                    <!-- Loading placeholder -->
+                    {% for _ in range(5) %}
+                    <div class="p-4 animate-pulse">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 bg-gray-200 rounded-lg"></div>
+                            <div class="flex-1">
+                                <div class="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
+                                <div class="h-3 bg-gray-200 rounded w-1/2"></div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="space-y-8">
+            <!-- Recommended Posts -->
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+                <div class="p-4 border-b border-gray-200">
+                    <h2 class="text-lg font-semibold text-gray-900">おすすめ投稿</h2>
+                </div>
+                <div id="recommended-list"
+                     class="divide-y divide-gray-200"
+                     hx-get="/api/recommended"
+                     hx-trigger="load"
+                     hx-swap="innerHTML">
+                    <!-- Loading placeholder -->
+                    {% for _ in range(3) %}
+                    <div class="p-4 animate-pulse">
+                        <div class="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
+                        <div class="h-3 bg-gray-200 rounded w-1/2"></div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Admin Actions (if admin) -->
+            {% if current_user and current_user.role == 'admin' %}
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+                <div class="p-4 border-b border-gray-200">
+                    <h2 class="text-lg font-semibold text-gray-900">管理アクション</h2>
+                </div>
+                <div class="p-4 space-y-3">
+                    <button onclick="generateHighlights()"
+                            class="w-full px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
+                        ハイライト再生成
+                    </button>
+                    <button onclick="openAddRecommendedModal()"
+                            class="w-full px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                        おすすめ追加
+                    </button>
+                    <button onclick="sendHighlightEmail()"
+                            class="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                        メール配信
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Add Recommended Modal -->
+<div id="add-recommended-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
+        <div class="p-4 border-b border-gray-200 flex items-center justify-between">
+            <h3 class="text-lg font-semibold text-gray-900">おすすめ投稿を追加</h3>
+            <button onclick="closeAddRecommendedModal()" class="text-gray-400 hover:text-gray-600">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <form id="add-recommended-form" class="p-4 space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">メディアID</label>
+                <input type="text" name="media_id" required
+                       class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                       placeholder="UUID形式で入力">
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">開始日</label>
+                    <input type="date" name="start_date" required
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">終了日</label>
+                    <input type="date" name="end_date" required
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">表示順序</label>
+                <input type="number" name="display_order" value="0"
+                       class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+            </div>
+            <div class="flex gap-3 pt-2">
+                <button type="button" onclick="closeAddRecommendedModal()"
+                        class="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
+                    キャンセル
+                </button>
+                <button type="submit"
+                        class="flex-1 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
+                    追加
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+let currentWeekStart = getMonday(new Date());
+
+function getMonday(date) {
+    const d = new Date(date);
+    const day = d.getDay();
+    const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+    return new Date(d.setDate(diff));
+}
+
+function formatDate(date) {
+    return date.toISOString().split('T')[0];
+}
+
+function updateWeekDisplay() {
+    const weekEnd = new Date(currentWeekStart);
+    weekEnd.setDate(weekEnd.getDate() + 6);
+    document.getElementById('current-week').textContent =
+        `${formatDate(currentWeekStart)} 〜 ${formatDate(weekEnd)}`;
+}
+
+function changeWeek(direction) {
+    currentWeekStart.setDate(currentWeekStart.getDate() + (direction * 7));
+    updateWeekDisplay();
+    loadHighlights();
+}
+
+function loadHighlights() {
+    const weekStart = formatDate(currentWeekStart);
+    htmx.ajax('GET', `/api/highlights?week_start=${weekStart}`, {
+        target: '#highlights-list',
+        swap: 'innerHTML'
+    });
+    htmx.ajax('GET', `/api/highlights/stats?week_start=${weekStart}`, {
+        target: '#highlight-stats',
+        swap: 'innerHTML'
+    });
+}
+
+function generateHighlights() {
+    if (!confirm('ハイライトを再生成しますか？既存の自動生成ハイライトは削除されます。')) {
+        return;
+    }
+    const weekStart = formatDate(currentWeekStart);
+    htmx.ajax('POST', `/api/highlights/generate?week_start=${weekStart}`, {
+        target: '#highlights-list',
+        swap: 'innerHTML'
+    });
+}
+
+function sendHighlightEmail() {
+    if (!confirm('全ユーザーにハイライトメールを送信しますか？')) {
+        return;
+    }
+    const weekStart = formatDate(currentWeekStart);
+    fetch('/api/highlights/send-email', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ week_start: weekStart })
+    })
+    .then(response => response.json())
+    .then(data => {
+        alert(`送信完了: 成功 ${data.success}件, 失敗 ${data.failed}件`);
+    })
+    .catch(error => {
+        alert('送信に失敗しました');
+        console.error(error);
+    });
+}
+
+function openAddRecommendedModal() {
+    document.getElementById('add-recommended-modal').classList.remove('hidden');
+    // デフォルト日付を設定
+    const today = new Date();
+    const nextWeek = new Date(today);
+    nextWeek.setDate(nextWeek.getDate() + 7);
+    document.querySelector('[name="start_date"]').value = formatDate(today);
+    document.querySelector('[name="end_date"]').value = formatDate(nextWeek);
+}
+
+function closeAddRecommendedModal() {
+    document.getElementById('add-recommended-modal').classList.add('hidden');
+    document.getElementById('add-recommended-form').reset();
+}
+
+document.getElementById('add-recommended-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const formData = new FormData(this);
+    const data = {
+        media_id: formData.get('media_id'),
+        start_date: formData.get('start_date'),
+        end_date: formData.get('end_date'),
+        display_order: parseInt(formData.get('display_order')) || 0
+    };
+
+    try {
+        const response = await fetch('/api/recommended', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+        });
+
+        if (response.ok) {
+            closeAddRecommendedModal();
+            htmx.ajax('GET', '/api/recommended', {
+                target: '#recommended-list',
+                swap: 'innerHTML'
+            });
+        } else {
+            const error = await response.json();
+            alert(error.detail || '追加に失敗しました');
+        }
+    } catch (error) {
+        alert('追加に失敗しました');
+        console.error(error);
+    }
+});
+
+function renderHighlightStats(data) {
+    return `
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+            <p class="text-sm text-gray-500">週間投稿数</p>
+            <p class="text-2xl font-bold text-gray-900">${data.media_count}</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+            <p class="text-sm text-gray-500">週間コメント数</p>
+            <p class="text-2xl font-bold text-gray-900">${data.comment_count}</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+            <p class="text-sm text-gray-500">ハイライト数</p>
+            <p class="text-2xl font-bold text-primary-600">${data.highlight_count}</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+            <p class="text-sm text-gray-500">対象期間</p>
+            <p class="text-sm font-medium text-gray-900">${data.week_start} 〜 ${data.week_end}</p>
+        </div>
+    `;
+}
+
+function renderHighlightsList(data) {
+    if (!data.highlights || data.highlights.length === 0) {
+        return '<div class="p-8 text-center text-gray-500">ハイライトがありません</div>';
+    }
+
+    return data.highlights.map((h, index) => `
+        <div class="p-4 hover:bg-gray-50 transition-colors">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 flex items-center justify-center rounded-lg ${getRankColor(h.rank)} text-white font-bold text-lg">
+                    ${h.rank}
+                </div>
+                <div class="flex-1 min-w-0">
+                    <h3 class="font-medium text-gray-900 truncate">
+                        ${h.media?.title || '無題'}
+                    </h3>
+                    <p class="text-sm text-gray-500">
+                        スコア: ${h.score.toFixed(1)}
+                        ${h.is_manual ? '<span class="ml-2 px-2 py-0.5 bg-yellow-100 text-yellow-800 rounded text-xs">手動選定</span>' : ''}
+                    </p>
+                </div>
+                <a href="/media/${h.media?.id}" class="text-primary-600 hover:text-primary-700">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                    </svg>
+                </a>
+            </div>
+        </div>
+    `).join('');
+}
+
+function getRankColor(rank) {
+    if (rank === 1) return 'bg-yellow-500';
+    if (rank === 2) return 'bg-gray-400';
+    if (rank === 3) return 'bg-amber-600';
+    return 'bg-gray-300';
+}
+
+function renderRecommendedList(data) {
+    if (!data.recommendations || data.recommendations.length === 0) {
+        return '<div class="p-4 text-center text-gray-500">おすすめ投稿がありません</div>';
+    }
+
+    return data.recommendations.map(r => `
+        <div class="p-4 hover:bg-gray-50 transition-colors">
+            <h3 class="font-medium text-gray-900 truncate">${r.media?.title || '無題'}</h3>
+            <p class="text-sm text-gray-500">
+                ${r.start_date} 〜 ${r.end_date}
+            </p>
+        </div>
+    `).join('');
+}
+
+// Listen for HTMX responses
+document.body.addEventListener('htmx:afterOnLoad', function(event) {
+    const targetId = event.detail.target.id;
+    try {
+        const data = JSON.parse(event.detail.xhr.responseText);
+        switch (targetId) {
+            case 'highlight-stats':
+                event.detail.target.innerHTML = renderHighlightStats(data);
+                break;
+            case 'highlights-list':
+                event.detail.target.innerHTML = renderHighlightsList(data);
+                break;
+            case 'recommended-list':
+                event.detail.target.innerHTML = renderRecommendedList(data);
+                break;
+        }
+    } catch (e) {
+        // Response might not be JSON
+    }
+});
+
+// Initial setup
+document.addEventListener('DOMContentLoaded', function() {
+    updateWeekDisplay();
+});
+</script>
+{% endblock %}

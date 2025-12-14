@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+
+{% block title %}{{ survey.title }} - アンケート{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 py-8">
+    <!-- Header -->
+    <div class="mb-8">
+        <a href="/surveys" class="text-primary-600 hover:text-primary-700 text-sm mb-2 inline-block">
+            ← アンケート一覧に戻る
+        </a>
+        <h1 class="text-2xl font-bold text-gray-900">{{ survey.title }}</h1>
+        {% if survey.description %}
+        <p class="mt-2 text-gray-600">{{ survey.description }}</p>
+        {% endif %}
+        <div class="mt-3 flex items-center gap-4 text-sm text-gray-500">
+            <span>期間: {{ survey.start_date or '未設定' }} 〜 {{ survey.end_date or '未設定' }}</span>
+            {% if survey.is_anonymous %}
+            <span class="px-2 py-0.5 bg-blue-100 text-blue-800 rounded">匿名</span>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if not can_respond %}
+    <!-- Already Responded -->
+    <div class="bg-green-50 border border-green-200 rounded-lg p-6 text-center">
+        <svg class="w-12 h-12 text-green-500 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <p class="text-green-800 font-medium">このアンケートには既に回答済みです</p>
+        <p class="text-green-600 text-sm mt-1">ご協力ありがとうございました</p>
+    </div>
+    {% else %}
+    <!-- Survey Form -->
+    <form id="survey-form" class="space-y-6">
+        <input type="hidden" name="survey_id" value="{{ survey.id }}">
+
+        {% for question in questions %}
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6" data-question-id="{{ question.id }}">
+            <div class="flex items-start gap-2 mb-4">
+                <span class="text-primary-600 font-bold">Q{{ loop.index }}</span>
+                <div class="flex-1">
+                    <p class="font-medium text-gray-900">
+                        {{ question.question_text }}
+                        {% if question.is_required %}
+                        <span class="text-red-500 ml-1">*</span>
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+
+            {% if question.question_type == 'text' %}
+            <!-- テキスト回答 -->
+            <textarea name="answer_{{ question.id }}"
+                      rows="3"
+                      class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                      placeholder="回答を入力してください"
+                      {% if question.is_required %}required{% endif %}></textarea>
+
+            {% elif question.question_type == 'single_choice' %}
+            <!-- 単一選択 -->
+            <div class="space-y-2">
+                {% for option in question.options %}
+                <label class="flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:bg-gray-50 cursor-pointer transition-colors">
+                    <input type="radio"
+                           name="answer_{{ question.id }}"
+                           value="{{ option }}"
+                           class="w-4 h-4 text-primary-600 focus:ring-primary-500"
+                           {% if question.is_required %}required{% endif %}>
+                    <span class="text-gray-700">{{ option }}</span>
+                </label>
+                {% endfor %}
+            </div>
+
+            {% elif question.question_type == 'multiple_choice' %}
+            <!-- 複数選択 -->
+            <div class="space-y-2">
+                {% for option in question.options %}
+                <label class="flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:bg-gray-50 cursor-pointer transition-colors">
+                    <input type="checkbox"
+                           name="answer_{{ question.id }}"
+                           value="{{ option }}"
+                           class="w-4 h-4 text-primary-600 rounded focus:ring-primary-500">
+                    <span class="text-gray-700">{{ option }}</span>
+                </label>
+                {% endfor %}
+            </div>
+
+            {% elif question.question_type == 'rating' %}
+            <!-- 評価 -->
+            <div class="flex items-center gap-2">
+                {% for i in range(1, 11) %}
+                <label class="flex flex-col items-center cursor-pointer">
+                    <input type="radio"
+                           name="answer_{{ question.id }}"
+                           value="{{ i }}"
+                           class="sr-only peer"
+                           {% if question.is_required %}required{% endif %}>
+                    <span class="w-10 h-10 flex items-center justify-center rounded-lg border border-gray-300 text-gray-600 peer-checked:bg-primary-600 peer-checked:text-white peer-checked:border-primary-600 hover:border-primary-400 transition-colors">
+                        {{ i }}
+                    </span>
+                </label>
+                {% endfor %}
+            </div>
+            <div class="flex justify-between text-xs text-gray-500 mt-2 px-1">
+                <span>悪い</span>
+                <span>良い</span>
+            </div>
+
+            {% elif question.question_type == 'date' %}
+            <!-- 日付 -->
+            <input type="date"
+                   name="answer_{{ question.id }}"
+                   class="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                   {% if question.is_required %}required{% endif %}>
+            {% endif %}
+        </div>
+        {% endfor %}
+
+        <!-- Submit Button -->
+        <div class="flex justify-end">
+            <button type="submit"
+                    class="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium">
+                回答を送信
+            </button>
+        </div>
+    </form>
+    {% endif %}
+</div>
+
+<!-- Success Modal -->
+<div id="success-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4 p-8 text-center">
+        <svg class="w-16 h-16 text-green-500 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <h3 class="text-xl font-bold text-gray-900 mb-2">回答を送信しました</h3>
+        <p class="text-gray-600 mb-6">ご協力ありがとうございました</p>
+        <a href="/surveys"
+           class="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors inline-block">
+            アンケート一覧に戻る
+        </a>
+    </div>
+</div>
+
+<script>
+document.getElementById('survey-form')?.addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const surveyId = this.querySelector('[name="survey_id"]').value;
+    const questions = this.querySelectorAll('[data-question-id]');
+    const answers = [];
+
+    questions.forEach(questionEl => {
+        const questionId = questionEl.dataset.questionId;
+        const inputs = questionEl.querySelectorAll('input, textarea');
+
+        let answer = {
+            question_id: questionId,
+            answer_text: null,
+            answer_choice: null,
+            answer_rating: null
+        };
+
+        inputs.forEach(input => {
+            if (input.type === 'textarea' || (input.type === 'text' && input.value)) {
+                answer.answer_text = input.value || null;
+            } else if (input.type === 'radio' && input.checked) {
+                // 評価の場合
+                if (input.value.match(/^\d+$/)) {
+                    answer.answer_rating = parseInt(input.value);
+                } else {
+                    answer.answer_choice = [input.value];
+                }
+            } else if (input.type === 'checkbox' && input.checked) {
+                if (!answer.answer_choice) answer.answer_choice = [];
+                answer.answer_choice.push(input.value);
+            } else if (input.type === 'date' && input.value) {
+                answer.answer_text = input.value;
+            }
+        });
+
+        // 何らかの回答がある場合のみ追加
+        if (answer.answer_text || answer.answer_choice || answer.answer_rating) {
+            answers.push(answer);
+        }
+    });
+
+    try {
+        const response = await fetch(`/api/surveys/${surveyId}/submit`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                answers: answers
+            })
+        });
+
+        if (response.ok) {
+            document.getElementById('success-modal').classList.remove('hidden');
+        } else {
+            const error = await response.json();
+            alert(error.detail || '送信に失敗しました');
+        }
+    } catch (error) {
+        console.error(error);
+        alert('送信に失敗しました');
+    }
+});
+</script>
+{% endblock %}

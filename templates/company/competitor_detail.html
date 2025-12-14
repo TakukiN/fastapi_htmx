@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}{{ company.name }} - 競合会社詳細{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <!-- Breadcrumb -->
+    <nav class="flex items-center text-sm text-gray-500 mb-4">
+        <a href="/company/competitors" class="hover:text-primary-600">競合会社一覧</a>
+        <svg class="w-4 h-4 mx-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+        </svg>
+        <span class="text-gray-700">{{ company.name }}</span>
+    </nav>
+
+    <!-- Company Header -->
+    <div class="bg-white rounded-lg shadow-lg overflow-hidden mb-6">
+        <div class="bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-2xl font-bold text-white">{{ company.name }}</h1>
+                    <p class="text-blue-100 mt-1">
+                        {% if company.type == 'competitor' %}競合会社{% elif company.type == 'customer' %}顧客会社{% else %}自社{% endif %}
+                    </p>
+                </div>
+                <div class="flex space-x-2">
+                    <button type="button" onclick="editCompany()"
+                            class="px-4 py-2 bg-white bg-opacity-20 text-white rounded-lg hover:bg-opacity-30">
+                        <svg class="w-5 h-5 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                        </svg>
+                        編集
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Basic Info -->
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-900 mb-3">基本情報</h3>
+                    <dl class="space-y-2">
+                        {% if company.description %}
+                        <div>
+                            <dt class="text-sm text-gray-500">説明</dt>
+                            <dd class="text-gray-900">{{ company.description }}</dd>
+                        </div>
+                        {% endif %}
+                        {% if company.website %}
+                        <div>
+                            <dt class="text-sm text-gray-500">ウェブサイト</dt>
+                            <dd>
+                                <a href="{{ company.website }}" target="_blank"
+                                   class="text-primary-600 hover:text-primary-800">
+                                    {{ company.website }}
+                                    <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                                    </svg>
+                                </a>
+                            </dd>
+                        </div>
+                        {% endif %}
+                        <div>
+                            <dt class="text-sm text-gray-500">登録日</dt>
+                            <dd class="text-gray-900">{{ company.created_at.strftime('%Y年%m月%d日') }}</dd>
+                        </div>
+                    </dl>
+                </div>
+
+                <!-- Statistics -->
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-900 mb-3">統計</h3>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-gray-50 rounded-lg p-4 text-center">
+                            <div class="text-3xl font-bold text-primary-600">{{ media_count or 0 }}</div>
+                            <div class="text-sm text-gray-500">関連メディア</div>
+                        </div>
+                        <div class="bg-gray-50 rounded-lg p-4 text-center">
+                            <div class="text-3xl font-bold text-green-600">{{ location_count or 0 }}</div>
+                            <div class="text-sm text-gray-500">所在地</div>
+                        </div>
+                        <div class="bg-gray-50 rounded-lg p-4 text-center">
+                            <div class="text-3xl font-bold text-blue-600">{{ report_count or 0 }}</div>
+                            <div class="text-sm text-gray-500">関連レポート</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Locations -->
+    {% if locations %}
+    <div class="bg-white rounded-lg shadow mb-6">
+        <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+            <h2 class="text-lg font-semibold text-gray-900">所在地</h2>
+            <button type="button" onclick="openLocationModal()"
+                    class="text-sm text-primary-600 hover:text-primary-800">
+                + 所在地を追加
+            </button>
+        </div>
+        <div class="divide-y divide-gray-200">
+            {% for location in locations %}
+            <div class="px-6 py-4 flex items-center justify-between">
+                <div>
+                    <div class="font-medium text-gray-900">{{ location.name }}</div>
+                    <div class="text-sm text-gray-500">{{ location.address }}</div>
+                </div>
+                <div class="flex items-center space-x-2">
+                    {% if location.latitude and location.longitude %}
+                    <a href="https://www.google.com/maps?q={{ location.latitude }},{{ location.longitude }}"
+                       target="_blank"
+                       class="text-gray-400 hover:text-primary-600">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Related Media -->
+    <div class="bg-white rounded-lg shadow mb-6">
+        <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+            <h2 class="text-lg font-semibold text-gray-900">関連メディア</h2>
+            <a href="/search?company_id={{ company.id }}" class="text-sm text-primary-600 hover:text-primary-800">
+                すべて表示 &rarr;
+            </a>
+        </div>
+        <div id="related-media"
+             hx-get="/api/companies/{{ company.id }}/medias?limit=6"
+             hx-trigger="load"
+             hx-target="this"
+             class="p-6">
+            <div class="text-center py-8 text-gray-500">
+                読み込み中...
+            </div>
+        </div>
+    </div>
+
+    <!-- Related Reports -->
+    <div class="bg-white rounded-lg shadow">
+        <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+            <h2 class="text-lg font-semibold text-gray-900">関連レポート</h2>
+            <a href="/report?company_id={{ company.id }}" class="text-sm text-primary-600 hover:text-primary-800">
+                すべて表示 &rarr;
+            </a>
+        </div>
+        <div id="related-reports"
+             hx-get="/api/reports?company_id={{ company.id }}&limit=5"
+             hx-trigger="load"
+             hx-target="this"
+             class="divide-y divide-gray-200">
+            <div class="px-6 py-8 text-center text-gray-500">
+                読み込み中...
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function editCompany() {
+        window.location.href = '/company/{{ company.id }}/edit';
+    }
+
+    function openLocationModal() {
+        // Location modal implementation
+        alert('所在地追加モーダルを実装予定');
+    }
+</script>
+{% endblock %}

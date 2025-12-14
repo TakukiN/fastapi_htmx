@@ -1,0 +1,91 @@
+# インフラのみ（DB + Redis）手動確認用
+# 使用方法: docker-compose -f docker-compose.infra.yml up -d
+
+version: '3.8'
+
+services:
+  db-manual:
+    image: postgres:16-alpine
+    container_name: media-sharing-db-manual
+    ports:
+      - "5433:5432"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=media_sharing_manual
+    volumes:
+      - postgres_manual_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - manual-network
+    restart: unless-stopped
+
+  redis-manual:
+    image: redis:7-alpine
+    container_name: media-sharing-redis-manual
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_manual_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - manual-network
+    restart: unless-stopped
+
+  db-test:
+    image: postgres:16-alpine
+    container_name: media-sharing-db-test
+    ports:
+      - "5434:5432"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=media_sharing_test
+    volumes:
+      - postgres_test_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - manual-network
+    restart: unless-stopped
+
+  redis-test:
+    image: redis:7-alpine
+    container_name: media-sharing-redis-test
+    ports:
+      - "6381:6379"
+    volumes:
+      - redis_test_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - manual-network
+    restart: unless-stopped
+
+volumes:
+  postgres_manual_data:
+  redis_manual_data:
+  postgres_test_data:
+  redis_test_data:
+
+networks:
+  manual-network:
+    driver: bridge

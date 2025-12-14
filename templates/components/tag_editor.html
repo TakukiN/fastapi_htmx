@@ -1,0 +1,171 @@
+{#
+  タグ編集コンポーネント
+
+  Variables:
+    - media_id: Media UUID (for API calls)
+    - tags: List of current tags
+    - editable: bool - Allow editing (default: true)
+    - max_tags: int - Maximum tags allowed (default: 20)
+    - show_suggestions: bool - Show tag suggestions (default: true)
+#}
+{% set max_tags = max_tags or 20 %}
+{% set editable = editable if editable is defined else true %}
+{% set show_suggestions = show_suggestions if show_suggestions is defined else true %}
+
+<div class="tag-editor" data-media-id="{{ media_id }}" data-max-tags="{{ max_tags }}">
+    <!-- Current tags -->
+    <div class="tag-list flex flex-wrap gap-2 mb-3" id="tag-list-{{ media_id }}">
+        {% for tag in tags %}
+        <span class="tag-item inline-flex items-center px-3 py-1 bg-primary-100 text-primary-700 rounded-full text-sm"
+              data-tag-id="{{ tag.id }}"
+              data-tag-name="{{ tag.name }}">
+            {{ tag.name }}
+            {% if editable %}
+            <button type="button"
+                    hx-delete="/api/medias/{{ media_id }}/tags/{{ tag.id }}"
+                    hx-target="closest .tag-item"
+                    hx-swap="outerHTML"
+                    hx-confirm="タグ「{{ tag.name }}」を削除しますか？"
+                    class="ml-1 text-primary-500 hover:text-primary-700">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+            {% endif %}
+        </span>
+        {% endfor %}
+    </div>
+
+    {% if editable %}
+    <!-- Add tag form -->
+    <div class="tag-add-form flex space-x-2">
+        <div class="flex-1 relative">
+            <input type="text"
+                   id="tag-input-{{ media_id }}"
+                   placeholder="タグを追加"
+                   autocomplete="off"
+                   class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 text-sm"
+                   {% if show_suggestions %}
+                   hx-get="/api/tags/suggest"
+                   hx-trigger="keyup changed delay:300ms"
+                   hx-target="#tag-suggestions-{{ media_id }}"
+                   hx-swap="innerHTML"
+                   {% endif %}>
+
+            {% if show_suggestions %}
+            <div id="tag-suggestions-{{ media_id }}"
+                 class="tag-suggestions absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg hidden max-h-48 overflow-y-auto">
+            </div>
+            {% endif %}
+        </div>
+        <button type="button"
+                onclick="addTagToMedia('{{ media_id }}')"
+                class="px-4 py-2 bg-gray-100 text-gray-700 rounded-md hover:bg-gray-200 text-sm">
+            追加
+        </button>
+    </div>
+
+    <!-- Tag count -->
+    <p class="mt-2 text-xs text-gray-500">
+        <span id="tag-count-{{ media_id }}">{{ tags|length }}</span> / {{ max_tags }} タグ
+    </p>
+    {% endif %}
+</div>
+
+{% if editable %}
+<script>
+(function() {
+    const mediaId = '{{ media_id }}';
+    const maxTags = {{ max_tags }};
+    const input = document.getElementById('tag-input-' + mediaId);
+    const suggestions = document.getElementById('tag-suggestions-' + mediaId);
+    const tagList = document.getElementById('tag-list-' + mediaId);
+    const tagCount = document.getElementById('tag-count-' + mediaId);
+
+    // Add tag function
+    window.addTagToMedia = function(mid) {
+        if (mid !== mediaId) return;
+
+        const tagName = input.value.trim();
+        if (!tagName) return;
+
+        const currentCount = tagList.querySelectorAll('.tag-item').length;
+        if (currentCount >= maxTags) {
+            alert('タグは最大' + maxTags + '個までです');
+            return;
+        }
+
+        // Check for duplicates
+        const existing = tagList.querySelector(`[data-tag-name="${tagName}"]`);
+        if (existing) {
+            alert('このタグは既に追加されています');
+            return;
+        }
+
+        // Add tag via API
+        htmx.ajax('POST', '/api/medias/' + mediaId + '/tags', {
+            values: { tag_names: tagName },
+            target: '#tag-list-' + mediaId,
+            swap: 'beforeend'
+        });
+
+        input.value = '';
+        hideSuggestions();
+    };
+
+    // Select suggestion
+    window.selectTagSuggestion = function(mid, tagName) {
+        if (mid !== mediaId) return;
+        input.value = tagName;
+        addTagToMedia(mediaId);
+    };
+
+    // Hide suggestions
+    function hideSuggestions() {
+        if (suggestions) {
+            suggestions.classList.add('hidden');
+        }
+    }
+
+    // Enter key to add tag
+    input.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            addTagToMedia(mediaId);
+        }
+    });
+
+    // Escape key to hide suggestions
+    input.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            hideSuggestions();
+        }
+    });
+
+    // Hide suggestions on click outside
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('#tag-input-' + mediaId) &&
+            !e.target.closest('#tag-suggestions-' + mediaId)) {
+            hideSuggestions();
+        }
+    });
+
+    // Update tag count after HTMX swaps
+    document.body.addEventListener('htmx:afterSwap', function(event) {
+        if (event.detail.target === tagList || event.detail.target.closest('#tag-list-' + mediaId)) {
+            const count = tagList.querySelectorAll('.tag-item').length;
+            tagCount.textContent = count;
+        }
+
+        // Show suggestions if they exist
+        if (event.detail.target === suggestions) {
+            if (suggestions.children.length > 0) {
+                suggestions.classList.remove('hidden');
+            } else {
+                suggestions.classList.add('hidden');
+            }
+        }
+    });
+})();
+</script>
+{% endif %}

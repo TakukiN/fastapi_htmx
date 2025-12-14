@@ -1,0 +1,392 @@
+{% extends "base.html" %}
+
+{% block title %}{% if report %}レポートを編集{% else %}レポートを作成{% endif %}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <!-- Breadcrumb -->
+    <nav class="flex items-center text-sm text-gray-500 mb-4">
+        <a href="/report" class="hover:text-primary-600">レポート一覧</a>
+        <svg class="w-4 h-4 mx-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+        </svg>
+        <span class="text-gray-700">{% if report %}編集{% else %}新規作成{% endif %}</span>
+    </nav>
+
+    <!-- Form -->
+    <form id="report-form" class="bg-white rounded-lg shadow-lg overflow-hidden">
+        <div class="bg-gradient-to-r from-primary-600 to-primary-700 px-6 py-4">
+            <h1 class="text-xl font-bold text-white">
+                {% if report %}レポートを編集{% else %}レポートを作成{% endif %}
+            </h1>
+        </div>
+
+        <div class="p-6 space-y-6">
+            <!-- Title -->
+            <div>
+                <label for="title" class="block text-sm font-medium text-gray-700 mb-1">
+                    タイトル <span class="text-red-500">*</span>
+                </label>
+                <input type="text" name="title" id="title" required
+                       value="{{ report.title if report else '' }}"
+                       placeholder="レポートのタイトルを入力"
+                       class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+            </div>
+
+            <!-- Report Type & Date -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="report_type" class="block text-sm font-medium text-gray-700 mb-1">
+                        レポート種別 <span class="text-red-500">*</span>
+                    </label>
+                    <select name="report_type" id="report_type" required
+                            class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                        <option value="">選択してください</option>
+                        <option value="visit" {% if report and report.report_type == 'visit' %}selected{% endif %}>訪問レポート</option>
+                        <option value="survey" {% if report and report.report_type == 'survey' %}selected{% endif %}>調査レポート</option>
+                        <option value="analysis" {% if report and report.report_type == 'analysis' %}selected{% endif %}>分析レポート</option>
+                        <option value="other" {% if report and report.report_type == 'other' %}selected{% endif %}>その他</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="report_date" class="block text-sm font-medium text-gray-700 mb-1">
+                        レポート日付 <span class="text-red-500">*</span>
+                    </label>
+                    <input type="date" name="report_date" id="report_date" required
+                           value="{{ report.report_date.strftime('%Y-%m-%d') if report and report.report_date else '' }}"
+                           class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                </div>
+            </div>
+
+            <!-- Company -->
+            <div>
+                <label for="company_id" class="block text-sm font-medium text-gray-700 mb-1">
+                    関連会社
+                </label>
+                <select name="company_id" id="company_id"
+                        class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                    <option value="">選択してください（任意）</option>
+                    {% for company in companies %}
+                    <option value="{{ company.id }}" {% if report and report.company_id == company.id %}selected{% endif %}>
+                        {{ company.name }}
+                        {% if company.type == 'competitor' %}(競合){% elif company.type == 'customer' %}(顧客){% endif %}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Content -->
+            <div>
+                <label for="content" class="block text-sm font-medium text-gray-700 mb-1">
+                    内容 <span class="text-red-500">*</span>
+                </label>
+                <div class="border border-gray-300 rounded-md overflow-hidden">
+                    <!-- Simple Toolbar -->
+                    <div class="bg-gray-50 border-b border-gray-300 px-2 py-1 flex space-x-2">
+                        <button type="button" onclick="formatText('bold')" title="太字"
+                                class="p-1 text-gray-600 hover:bg-gray-200 rounded">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 12h8a4 4 0 100-8H6v8zm0 0h9a4 4 0 110 8H6v-8z"/>
+                            </svg>
+                        </button>
+                        <button type="button" onclick="formatText('italic')" title="斜体"
+                                class="p-1 text-gray-600 hover:bg-gray-200 rounded">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l-4 4 4 4M6 16l4-4-4-4"/>
+                            </svg>
+                        </button>
+                        <button type="button" onclick="formatText('heading')" title="見出し"
+                                class="p-1 text-gray-600 hover:bg-gray-200 rounded">
+                            <span class="font-bold text-sm">H</span>
+                        </button>
+                        <button type="button" onclick="formatText('list')" title="リスト"
+                                class="p-1 text-gray-600 hover:bg-gray-200 rounded">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <textarea name="content" id="content" rows="15" required
+                              placeholder="レポートの内容を入力してください..."
+                              class="w-full border-0 focus:ring-0 resize-none">{{ report.content if report else '' }}</textarea>
+                </div>
+                <p class="mt-1 text-sm text-gray-500">Markdownまたは簡易HTMLで記述できます</p>
+            </div>
+
+            <!-- Attached Media -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">
+                    添付メディア
+                </label>
+                <div id="attached-media" class="border border-gray-300 rounded-md p-4">
+                    {% if report and report.media_items %}
+                    <div class="grid grid-cols-4 gap-2 mb-4">
+                        {% for media in report.media_items %}
+                        <div class="relative group" data-media-id="{{ media.id }}">
+                            <img src="{{ media.thumbnail_url or media.file_url }}"
+                                 alt="{{ media.title }}"
+                                 class="w-full aspect-square object-cover rounded">
+                            <button type="button" onclick="removeMedia('{{ media.id }}')"
+                                    class="absolute top-1 right-1 p-1 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
+                            </button>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    <button type="button" onclick="openMediaSelector()"
+                            class="w-full py-4 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-primary-500 hover:text-primary-500 transition-colors">
+                        <svg class="w-8 h-8 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                        </svg>
+                        メディアを追加
+                    </button>
+                </div>
+                <input type="hidden" name="media_ids" id="media-ids" value="{{ report.media_items | map(attribute='id') | list | join(',') if report and report.media_items else '' }}">
+            </div>
+
+            <!-- Status -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                    公開状態
+                </label>
+                <div class="flex space-x-4">
+                    <label class="flex items-center">
+                        <input type="radio" name="status" value="draft"
+                               {% if not report or report.status == 'draft' %}checked{% endif %}
+                               class="text-primary-600 focus:ring-primary-500">
+                        <span class="ml-2 text-gray-700">下書き</span>
+                    </label>
+                    <label class="flex items-center">
+                        <input type="radio" name="status" value="published"
+                               {% if report and report.status == 'published' %}checked{% endif %}
+                               class="text-primary-600 focus:ring-primary-500">
+                        <span class="ml-2 text-gray-700">公開</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Form Actions -->
+        <div class="px-6 py-4 bg-gray-50 border-t border-gray-200 flex items-center justify-between">
+            <a href="/report" class="text-gray-600 hover:text-gray-800">
+                &larr; キャンセル
+            </a>
+            <div class="flex space-x-3">
+                <button type="button" onclick="saveDraft()"
+                        class="px-4 py-2 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">
+                    下書き保存
+                </button>
+                <button type="submit"
+                        class="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">
+                    {% if report %}更新{% else %}作成{% endif %}
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Media Selector Modal -->
+<div id="media-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg shadow-xl max-w-4xl w-full mx-4 max-h-[80vh] flex flex-col">
+        <div class="flex items-center justify-between p-4 border-b border-gray-200">
+            <h3 class="text-lg font-semibold text-gray-900">メディアを選択</h3>
+            <button onclick="closeMediaSelector()" class="text-gray-400 hover:text-gray-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <div class="p-4 border-b border-gray-200">
+            <input type="text" id="media-search"
+                   placeholder="メディアを検索..."
+                   class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+        </div>
+        <div id="media-list" class="flex-1 overflow-y-auto p-4">
+            <div class="grid grid-cols-4 gap-4">
+                <!-- Media items will be loaded here -->
+            </div>
+        </div>
+        <div class="p-4 border-t border-gray-200 flex justify-end space-x-3">
+            <button type="button" onclick="closeMediaSelector()"
+                    class="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg">
+                キャンセル
+            </button>
+            <button type="button" onclick="confirmMediaSelection()"
+                    class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">
+                選択を確定
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let selectedMediaIds = new Set();
+
+    // Initialize selected media from hidden input
+    document.addEventListener('DOMContentLoaded', function() {
+        const existingIds = document.getElementById('media-ids').value;
+        if (existingIds) {
+            existingIds.split(',').forEach(id => {
+                if (id.trim()) selectedMediaIds.add(id.trim());
+            });
+        }
+
+        // Set today's date if creating new report
+        const dateInput = document.getElementById('report_date');
+        if (!dateInput.value) {
+            dateInput.value = new Date().toISOString().split('T')[0];
+        }
+    });
+
+    function formatText(type) {
+        const textarea = document.getElementById('content');
+        const start = textarea.selectionStart;
+        const end = textarea.selectionEnd;
+        const text = textarea.value;
+        const selectedText = text.substring(start, end);
+
+        let newText = '';
+        switch (type) {
+            case 'bold':
+                newText = `**${selectedText}**`;
+                break;
+            case 'italic':
+                newText = `*${selectedText}*`;
+                break;
+            case 'heading':
+                newText = `## ${selectedText}`;
+                break;
+            case 'list':
+                newText = selectedText.split('\n').map(line => `- ${line}`).join('\n');
+                break;
+        }
+
+        textarea.value = text.substring(0, start) + newText + text.substring(end);
+        textarea.focus();
+        textarea.selectionStart = start;
+        textarea.selectionEnd = start + newText.length;
+    }
+
+    function openMediaSelector() {
+        document.getElementById('media-modal').classList.remove('hidden');
+        loadMediaList();
+    }
+
+    function closeMediaSelector() {
+        document.getElementById('media-modal').classList.add('hidden');
+    }
+
+    async function loadMediaList(search = '') {
+        try {
+            const response = await fetch(`/api/medias?search=${encodeURIComponent(search)}&limit=50`);
+            if (response.ok) {
+                const html = await response.text();
+                document.querySelector('#media-list .grid').innerHTML = html;
+                updateMediaSelectionUI();
+            }
+        } catch (error) {
+            console.error('Failed to load media list:', error);
+        }
+    }
+
+    function toggleMediaSelection(mediaId) {
+        if (selectedMediaIds.has(mediaId)) {
+            selectedMediaIds.delete(mediaId);
+        } else {
+            selectedMediaIds.add(mediaId);
+        }
+        updateMediaSelectionUI();
+    }
+
+    function updateMediaSelectionUI() {
+        document.querySelectorAll('#media-list [data-media-id]').forEach(el => {
+            const mediaId = el.dataset.mediaId;
+            if (selectedMediaIds.has(mediaId)) {
+                el.classList.add('ring-2', 'ring-primary-500');
+            } else {
+                el.classList.remove('ring-2', 'ring-primary-500');
+            }
+        });
+    }
+
+    function confirmMediaSelection() {
+        document.getElementById('media-ids').value = Array.from(selectedMediaIds).join(',');
+        closeMediaSelector();
+        // Reload attached media preview
+        location.reload();
+    }
+
+    function removeMedia(mediaId) {
+        selectedMediaIds.delete(mediaId);
+        document.getElementById('media-ids').value = Array.from(selectedMediaIds).join(',');
+        document.querySelector(`[data-media-id="${mediaId}"]`).remove();
+    }
+
+    function saveDraft() {
+        document.querySelector('[name="status"][value="draft"]').checked = true;
+        document.getElementById('report-form').dispatchEvent(new Event('submit'));
+    }
+
+    document.getElementById('report-form').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const formData = new FormData(this);
+        const data = {
+            title: formData.get('title'),
+            report_type: formData.get('report_type'),
+            report_date: formData.get('report_date'),
+            company_id: formData.get('company_id') || null,
+            content: formData.get('content'),
+            status: formData.get('status'),
+            media_ids: formData.get('media_ids') ? formData.get('media_ids').split(',').filter(id => id) : []
+        };
+
+        {% if report %}
+        const url = '/api/reports/{{ report.id }}';
+        const method = 'PUT';
+        {% else %}
+        const url = '/api/reports';
+        const method = 'POST';
+        {% endif %}
+
+        try {
+            const response = await fetch(url, {
+                method: method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+                },
+                body: JSON.stringify(data)
+            });
+
+            if (response.ok) {
+                const result = await response.json();
+                window.location.href = `/report/${result.id}`;
+            } else {
+                const error = await response.json();
+                alert(error.error?.message || '保存に失敗しました');
+            }
+        } catch (error) {
+            alert('通信エラーが発生しました');
+        }
+    });
+
+    document.getElementById('media-search').addEventListener('input', function(e) {
+        clearTimeout(this._timeout);
+        this._timeout = setTimeout(() => {
+            loadMediaList(e.target.value);
+        }, 300);
+    });
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeMediaSelector();
+        }
+    });
+</script>
+{% endblock %}

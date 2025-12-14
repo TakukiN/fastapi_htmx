@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}レポート一覧{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">レポート一覧</h1>
+            <p class="text-gray-600 mt-1">訪問レポートや調査レポートを管理します</p>
+        </div>
+        <a href="/report/new"
+           class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center">
+            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+            </svg>
+            レポートを作成
+        </a>
+    </div>
+
+    <!-- Filters -->
+    <div class="bg-white rounded-lg shadow p-4 mb-6">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+                <label class="block text-sm text-gray-600 mb-1">キーワード</label>
+                <input type="text" name="search"
+                       placeholder="タイトルで検索..."
+                       hx-get="/api/reports"
+                       hx-trigger="keyup changed delay:300ms"
+                       hx-target="#report-list"
+                       hx-include="[name='company_id'],[name='date_from'],[name='date_to']"
+                       class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+            </div>
+            <div>
+                <label class="block text-sm text-gray-600 mb-1">会社</label>
+                <select name="company_id"
+                        hx-get="/api/reports"
+                        hx-trigger="change"
+                        hx-target="#report-list"
+                        hx-include="[name='search'],[name='date_from'],[name='date_to']"
+                        class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                    <option value="">すべて</option>
+                    {% for company in companies %}
+                    <option value="{{ company.id }}">{{ company.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm text-gray-600 mb-1">開始日</label>
+                <input type="date" name="date_from"
+                       hx-get="/api/reports"
+                       hx-trigger="change"
+                       hx-target="#report-list"
+                       hx-include="[name='search'],[name='company_id'],[name='date_to']"
+                       class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+            </div>
+            <div>
+                <label class="block text-sm text-gray-600 mb-1">終了日</label>
+                <input type="date" name="date_to"
+                       hx-get="/api/reports"
+                       hx-trigger="change"
+                       hx-target="#report-list"
+                       hx-include="[name='search'],[name='company_id'],[name='date_from']"
+                       class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+            </div>
+        </div>
+    </div>
+
+    <!-- Report List -->
+    <div id="report-list"
+         hx-get="/api/reports?limit=20"
+         hx-trigger="load"
+         hx-target="this"
+         hx-swap="innerHTML">
+        <div class="text-center py-12">
+            <svg class="animate-spin h-8 w-8 mx-auto text-primary-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p class="text-gray-500 mt-2">読み込み中...</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

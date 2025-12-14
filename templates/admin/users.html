@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}ユーザー管理{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-2xl font-bold text-gray-800">ユーザー管理</h1>
+        <div class="flex items-center space-x-4">
+            <label class="flex items-center">
+                <input type="checkbox" id="include-inactive"
+                       class="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                       onchange="reloadUsers()">
+                <span class="ml-2 text-gray-700">無効ユーザーを表示</span>
+            </label>
+        </div>
+    </div>
+
+    <!-- User List -->
+    <div class="card overflow-hidden">
+        <div id="user-list"
+             hx-get="/admin/users/list?page=1&page_size=20"
+             hx-trigger="load"
+             hx-target="#user-list">
+            <!-- Loading state -->
+            <div class="animate-pulse space-y-4 p-6">
+                <div class="h-12 bg-gray-200 rounded"></div>
+                <div class="h-12 bg-gray-200 rounded"></div>
+                <div class="h-12 bg-gray-200 rounded"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Role Change Modal -->
+<div id="role-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+        <h3 class="text-lg font-bold text-gray-800 mb-4">権限変更</h3>
+        <form id="role-form" hx-swap="none" hx-on::after-request="handleRoleResponse(event)">
+            <input type="hidden" id="role-user-id" name="user_id">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+            <div class="mb-4">
+                <p class="text-gray-600 mb-2">
+                    <span id="role-username"></span> の権限を変更
+                </p>
+                <select id="role-select" name="role" class="input">
+                    <option value="user">一般ユーザー</option>
+                    <option value="admin">管理者</option>
+                </select>
+            </div>
+
+            <div class="flex justify-end space-x-4">
+                <button type="button" onclick="closeRoleModal()" class="btn btn-secondary">
+                    キャンセル
+                </button>
+                <button type="submit" class="btn btn-primary">
+                    変更
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div id="delete-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+        <h3 class="text-lg font-bold text-gray-800 mb-4">ユーザー削除</h3>
+        <p class="text-gray-600 mb-4">
+            <span id="delete-username" class="font-medium"></span> を削除しますか？<br>
+            この操作は取り消せません。
+        </p>
+        <form id="delete-form" hx-swap="none" hx-on::after-request="handleDeleteResponse(event)">
+            <input type="hidden" id="delete-user-id" name="user_id">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+            <div class="flex justify-end space-x-4">
+                <button type="button" onclick="closeDeleteModal()" class="btn btn-secondary">
+                    キャンセル
+                </button>
+                <button type="submit" class="btn btn-danger">
+                    削除
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function reloadUsers() {
+    const includeInactive = document.getElementById('include-inactive').checked;
+    const url = `/admin/users/list?page=1&page_size=20&include_inactive=${includeInactive}`;
+    htmx.ajax('GET', url, '#user-list');
+}
+
+function openRoleModal(userId, username, currentRole) {
+    document.getElementById('role-user-id').value = userId;
+    document.getElementById('role-username').textContent = username;
+    document.getElementById('role-select').value = currentRole;
+    document.getElementById('role-form').setAttribute('hx-put', `/api/users/${userId}/role`);
+    htmx.process(document.getElementById('role-form'));
+    document.getElementById('role-modal').classList.remove('hidden');
+}
+
+function closeRoleModal() {
+    document.getElementById('role-modal').classList.add('hidden');
+}
+
+function handleRoleResponse(event) {
+    closeRoleModal();
+    if (event.detail.successful) {
+        showNotification('権限を変更しました', 'success');
+        reloadUsers();
+    } else {
+        try {
+            const response = JSON.parse(event.detail.xhr.response);
+            showNotification(response.error?.message || '変更に失敗しました', 'error');
+        } catch (e) {
+            showNotification('変更に失敗しました', 'error');
+        }
+    }
+}
+
+function openDeleteModal(userId, username) {
+    document.getElementById('delete-user-id').value = userId;
+    document.getElementById('delete-username').textContent = username;
+    document.getElementById('delete-form').setAttribute('hx-delete', `/api/users/${userId}`);
+    htmx.process(document.getElementById('delete-form'));
+    document.getElementById('delete-modal').classList.remove('hidden');
+}
+
+function closeDeleteModal() {
+    document.getElementById('delete-modal').classList.add('hidden');
+}
+
+function handleDeleteResponse(event) {
+    closeDeleteModal();
+    if (event.detail.successful) {
+        showNotification('ユーザーを削除しました', 'success');
+        reloadUsers();
+    } else {
+        try {
+            const response = JSON.parse(event.detail.xhr.response);
+            showNotification(response.error?.message || '削除に失敗しました', 'error');
+        } catch (e) {
+            showNotification('削除に失敗しました', 'error');
+        }
+    }
+}
+</script>
+{% endblock %}

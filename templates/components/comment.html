@@ -1,0 +1,169 @@
+<!-- Comment Display Component -->
+<!-- Usage: {% include 'components/comment.html' with comment=comment, current_user=current_user, csrf_token=csrf_token %} -->
+
+<div class="comment-item bg-white rounded-lg p-4 border border-gray-200 hover:shadow-sm transition-shadow"
+     id="comment-{{ comment.id }}">
+    <div class="flex items-start space-x-3">
+        <!-- User Avatar -->
+        <div class="flex-shrink-0">
+            <div class="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center">
+                <span class="text-primary-600 font-medium text-sm">
+                    {% if comment.user %}
+                        {{ comment.user.display_name[0] if comment.user.display_name else comment.user.username[0] }}
+                    {% else %}
+                        ?
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+
+        <!-- Comment Content -->
+        <div class="flex-1 min-w-0">
+            <!-- Header: Username and Timestamp -->
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <span class="font-medium text-gray-900">
+                        {% if comment.user %}
+                            {{ comment.user.display_name or comment.user.username }}
+                        {% else %}
+                            削除されたユーザー
+                        {% endif %}
+                    </span>
+                    <span class="text-gray-500 text-sm">
+                        {{ comment.created_at.strftime('%Y/%m/%d %H:%M') }}
+                    </span>
+                    {% if comment.updated_at and comment.updated_at != comment.created_at %}
+                    <span class="text-gray-400 text-xs">(編集済み)</span>
+                    {% endif %}
+                </div>
+
+                <!-- Actions Menu (for owner/admin) -->
+                {% if current_user and (current_user.id == comment.user_id or current_user.role == 'admin') %}
+                <div class="relative" x-data="{ open: false }">
+                    <button @click="open = !open" class="text-gray-400 hover:text-gray-600 p-1 rounded">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/>
+                        </svg>
+                    </button>
+                    <div x-show="open" @click.away="open = false"
+                         class="absolute right-0 mt-1 w-32 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-10">
+                        <button onclick="editComment('{{ comment.id }}')"
+                                class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                            編集
+                        </button>
+                        <button hx-delete="/api/comments/{{ comment.id }}"
+                                hx-confirm="このコメントを削除しますか？"
+                                hx-target="#comment-{{ comment.id }}"
+                                hx-swap="outerHTML"
+                                hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'
+                                class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-100">
+                            削除
+                        </button>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Position/Video Time Badge -->
+            {% if comment.position_x is not none and comment.position_y is not none %}
+            <div class="mt-1">
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
+                    <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                    </svg>
+                    位置指定
+                </span>
+            </div>
+            {% endif %}
+            {% if comment.video_time is not none %}
+            <div class="mt-1">
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-800 cursor-pointer"
+                      onclick="seekToTime({{ comment.video_time }})">
+                    <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                    </svg>
+                    {{ '%02d:%02d' | format(comment.video_time // 60, comment.video_time % 60) }}
+                </span>
+            </div>
+            {% endif %}
+
+            <!-- Comment Text -->
+            <div class="mt-2 text-gray-700 whitespace-pre-wrap break-words comment-content"
+                 id="comment-content-{{ comment.id }}">
+                {{ comment.content }}
+            </div>
+
+            <!-- Edit Form (hidden by default) -->
+            <form id="edit-form-{{ comment.id }}"
+                  class="hidden mt-2"
+                  hx-put="/api/comments/{{ comment.id }}"
+                  hx-target="#comment-{{ comment.id }}"
+                  hx-swap="outerHTML"
+                  hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'>
+                <textarea name="content"
+                          class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
+                          rows="3">{{ comment.content }}</textarea>
+                <div class="flex justify-end space-x-2 mt-2">
+                    <button type="button" onclick="cancelEditComment('{{ comment.id }}')"
+                            class="px-3 py-1 text-sm text-gray-600 hover:text-gray-800">
+                        キャンセル
+                    </button>
+                    <button type="submit"
+                            class="px-3 py-1 text-sm bg-primary-600 text-white rounded hover:bg-primary-700">
+                        保存
+                    </button>
+                </div>
+            </form>
+
+            <!-- Footer: Like button and count -->
+            <div class="mt-3 flex items-center space-x-4">
+                {% if current_user %}
+                <button class="flex items-center space-x-1 text-sm {{ 'text-red-500' if comment.is_liked else 'text-gray-500 hover:text-red-500' }} transition-colors"
+                        hx-post="/api/comments/{{ comment.id }}/like"
+                        hx-target="#comment-like-{{ comment.id }}"
+                        hx-swap="innerHTML"
+                        hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'
+                        {% if comment.is_liked %}
+                        hx-delete="/api/comments/{{ comment.id }}/like"
+                        {% endif %}>
+                    <svg class="w-5 h-5 {{ 'fill-current' if comment.is_liked else '' }}"
+                         fill="{% if comment.is_liked %}currentColor{% else %}none{% endif %}"
+                         stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                    </svg>
+                    <span id="comment-like-{{ comment.id }}">{{ comment.like_count or 0 }}</span>
+                </button>
+                {% else %}
+                <div class="flex items-center space-x-1 text-sm text-gray-500">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                    </svg>
+                    <span>{{ comment.like_count or 0 }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function editComment(commentId) {
+    document.getElementById('comment-content-' + commentId).classList.add('hidden');
+    document.getElementById('edit-form-' + commentId).classList.remove('hidden');
+}
+
+function cancelEditComment(commentId) {
+    document.getElementById('comment-content-' + commentId).classList.remove('hidden');
+    document.getElementById('edit-form-' + commentId).classList.add('hidden');
+}
+
+function seekToTime(seconds) {
+    // Dispatch event for video player to handle
+    document.dispatchEvent(new CustomEvent('seekToTime', { detail: { time: seconds } }));
+}
+</script>

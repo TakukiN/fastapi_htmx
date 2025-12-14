@@ -1,0 +1,299 @@
+{% extends "base.html" %}
+
+{% block title %}用語集 - {{ super() }}{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 py-8">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-8">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">用語集</h1>
+            <p class="mt-1 text-gray-600">業界用語や専門用語の定義を確認できます</p>
+        </div>
+        {% if current_user %}
+        <div class="mt-4 md:mt-0">
+            <button onclick="openAddModal()"
+                    class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
+                用語を追加
+            </button>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Search & Filter -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6">
+        <form hx-get="/api/glossaries"
+              hx-target="#glossary-list"
+              hx-swap="innerHTML"
+              hx-trigger="submit, keyup[key=='Enter'] from:input[name='search']"
+              class="flex flex-col md:flex-row gap-4">
+            <div class="flex-1">
+                <input type="text"
+                       name="search"
+                       placeholder="用語を検索..."
+                       value="{{ search or '' }}"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+            </div>
+            <div class="flex gap-2">
+                <button type="submit"
+                        class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
+                    検索
+                </button>
+                <button type="button"
+                        onclick="clearSearch()"
+                        class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">
+                    クリア
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Alphabetical Index -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6">
+        <div class="flex flex-wrap gap-2">
+            {% for letter in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' %}
+            <button onclick="scrollToLetter('{{ letter }}')"
+                    class="w-8 h-8 flex items-center justify-center text-sm font-medium text-gray-700 hover:bg-primary-100 hover:text-primary-700 rounded transition-colors">
+                {{ letter }}
+            </button>
+            {% endfor %}
+            <button onclick="scrollToLetter('#')"
+                    class="w-8 h-8 flex items-center justify-center text-sm font-medium text-gray-700 hover:bg-primary-100 hover:text-primary-700 rounded transition-colors">
+                #
+            </button>
+        </div>
+    </div>
+
+    <!-- Glossary List -->
+    <div id="glossary-list" class="space-y-4">
+        {% if glossaries %}
+            {% for letter, terms in index.items() %}
+            <div id="section-{{ letter }}" class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
+                    <h2 class="text-lg font-semibold text-gray-900">{{ letter }}</h2>
+                </div>
+                <div class="divide-y divide-gray-200">
+                    {% for glossary in terms %}
+                    <div class="glossary-item p-4 hover:bg-gray-50 transition-colors"
+                         id="glossary-{{ glossary.id }}">
+                        <div class="flex items-start justify-between">
+                            <div class="flex-1 min-w-0">
+                                <h3 class="text-lg font-medium text-gray-900">
+                                    {{ glossary.term }}
+                                </h3>
+                                <p class="mt-1 text-gray-600 whitespace-pre-wrap">
+                                    {{ glossary.definition }}
+                                </p>
+                                <div class="mt-2 text-xs text-gray-400">
+                                    更新: {{ glossary.updated_at.strftime('%Y/%m/%d') }}
+                                    {% if glossary.updater %}
+                                    by {{ glossary.updater.display_name or glossary.updater.username }}
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% if current_user %}
+                            <div class="ml-4 flex-shrink-0">
+                                <button onclick="openEditModal('{{ glossary.id }}', '{{ glossary.term }}', '{{ glossary.definition | replace("'", "\\'") | replace("\n", "\\n") }}')"
+                                        class="p-2 text-gray-400 hover:text-gray-600 rounded transition-colors"
+                                        title="編集">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                              d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                    </svg>
+                                </button>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-8 text-center">
+                <svg class="w-12 h-12 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                </svg>
+                <p class="text-gray-500">用語が登録されていません</p>
+                {% if current_user %}
+                <button onclick="openAddModal()"
+                        class="mt-4 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
+                    最初の用語を追加
+                </button>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Pagination -->
+    {% if total > page_size %}
+    <div class="mt-6 flex justify-center">
+        <nav class="flex items-center space-x-2">
+            {% if page > 1 %}
+            <a href="?page={{ page - 1 }}{% if search %}&search={{ search }}{% endif %}"
+               class="px-3 py-2 text-gray-700 hover:bg-gray-100 rounded transition-colors">
+                前へ
+            </a>
+            {% endif %}
+            <span class="px-3 py-2 text-gray-600">
+                {{ page }} / {{ (total + page_size - 1) // page_size }}
+            </span>
+            {% if page * page_size < total %}
+            <a href="?page={{ page + 1 }}{% if search %}&search={{ search }}{% endif %}"
+               class="px-3 py-2 text-gray-700 hover:bg-gray-100 rounded transition-colors">
+                次へ
+            </a>
+            {% endif %}
+        </nav>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Add/Edit Modal -->
+<div id="glossary-modal" class="fixed inset-0 z-50 hidden">
+    <div class="fixed inset-0 bg-black bg-opacity-50" onclick="closeModal()"></div>
+    <div class="fixed inset-0 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto"
+             onclick="event.stopPropagation()">
+            <div class="p-6">
+                <h2 id="modal-title" class="text-xl font-bold text-gray-900 mb-4">用語を追加</h2>
+                <form id="glossary-form"
+                      hx-post="/api/glossaries"
+                      hx-target="#glossary-list"
+                      hx-swap="innerHTML"
+                      hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'
+                      hx-on::after-request="handleFormResponse(event)">
+                    <input type="hidden" id="glossary-id" name="glossary_id" value="">
+
+                    <div class="mb-4">
+                        <label for="term" class="block text-sm font-medium text-gray-700 mb-1">
+                            用語 <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text"
+                               id="term"
+                               name="term"
+                               required
+                               maxlength="100"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                               placeholder="用語を入力...">
+                        <p class="mt-1 text-xs text-gray-500">100文字以内</p>
+                    </div>
+
+                    <div class="mb-6">
+                        <label for="definition" class="block text-sm font-medium text-gray-700 mb-1">
+                            定義 <span class="text-red-500">*</span>
+                        </label>
+                        <textarea id="definition"
+                                  name="definition"
+                                  required
+                                  maxlength="500"
+                                  rows="5"
+                                  class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 resize-none"
+                                  placeholder="定義を入力..."></textarea>
+                        <p class="mt-1 text-xs text-gray-500">500文字以内</p>
+                    </div>
+
+                    <div class="flex justify-end space-x-3">
+                        <button type="button"
+                                onclick="closeModal()"
+                                class="px-4 py-2 text-gray-700 hover:text-gray-900 transition-colors">
+                            キャンセル
+                        </button>
+                        <button type="submit"
+                                class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
+                            保存
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function openAddModal() {
+    document.getElementById('modal-title').textContent = '用語を追加';
+    document.getElementById('glossary-form').setAttribute('hx-post', '/api/glossaries');
+    document.getElementById('glossary-form').removeAttribute('hx-put');
+    document.getElementById('glossary-id').value = '';
+    document.getElementById('term').value = '';
+    document.getElementById('definition').value = '';
+    document.getElementById('glossary-modal').classList.remove('hidden');
+    htmx.process(document.getElementById('glossary-form'));
+}
+
+function openEditModal(id, term, definition) {
+    document.getElementById('modal-title').textContent = '用語を編集';
+    document.getElementById('glossary-form').removeAttribute('hx-post');
+    document.getElementById('glossary-form').setAttribute('hx-put', '/api/glossaries/' + id);
+    document.getElementById('glossary-id').value = id;
+    document.getElementById('term').value = term;
+    document.getElementById('definition').value = definition.replace(/\\n/g, '\n');
+    document.getElementById('glossary-modal').classList.remove('hidden');
+    htmx.process(document.getElementById('glossary-form'));
+}
+
+function closeModal() {
+    document.getElementById('glossary-modal').classList.add('hidden');
+}
+
+function handleFormResponse(event) {
+    if (event.detail.successful) {
+        closeModal();
+        window.location.reload();
+    }
+}
+
+function clearSearch() {
+    document.querySelector('input[name="search"]').value = '';
+    window.location.href = window.location.pathname;
+}
+
+function scrollToLetter(letter) {
+    const section = document.getElementById('section-' + letter);
+    if (section) {
+        section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+}
+
+// ESCキーでモーダルを閉じる
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        closeModal();
+    }
+});
+</script>
+
+<style>
+.glossary-link {
+    color: #2563eb;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.glossary-link:hover {
+    color: #1d4ed8;
+}
+
+[data-tooltip] {
+    position: relative;
+}
+
+[data-tooltip]:hover::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1f2937;
+    color: white;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.375rem;
+    font-size: 0.875rem;
+    white-space: pre-wrap;
+    max-width: 300px;
+    z-index: 100;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,221 @@
+<!-- Notification Dropdown Component -->
+<!-- Usage: Include this in the navbar for logged-in users -->
+
+<div class="relative" x-data="{ open: false }">
+    <!-- Notification Bell Button -->
+    <button @click="open = !open"
+            class="relative p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-full transition-colors"
+            hx-get="/api/notifications/unread-count"
+            hx-trigger="load, every 60s"
+            hx-swap="innerHTML"
+            hx-target="#notification-badge">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+        </svg>
+        <!-- Badge -->
+        <span id="notification-badge"
+              class="absolute top-0 right-0 inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-bold leading-none text-white transform translate-x-1/2 -translate-y-1/2 bg-red-500 rounded-full {% if not unread_count %}hidden{% endif %}">
+            {{ unread_count if unread_count else '' }}
+        </span>
+    </button>
+
+    <!-- Dropdown Menu -->
+    <div x-show="open"
+         x-transition:enter="transition ease-out duration-100"
+         x-transition:enter-start="transform opacity-0 scale-95"
+         x-transition:enter-end="transform opacity-100 scale-100"
+         x-transition:leave="transition ease-in duration-75"
+         x-transition:leave-start="transform opacity-100 scale-100"
+         x-transition:leave-end="transform opacity-0 scale-95"
+         @click.away="open = false"
+         class="absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-lg border border-gray-200 overflow-hidden z-50">
+
+        <!-- Header -->
+        <div class="px-4 py-3 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-gray-900">通知</h3>
+            <button hx-put="/api/notifications/read-all"
+                    hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'
+                    hx-swap="none"
+                    hx-on::after-request="refreshNotifications()"
+                    class="text-xs text-primary-600 hover:text-primary-700 font-medium">
+                すべて既読にする
+            </button>
+        </div>
+
+        <!-- Notification List -->
+        <div id="notification-list"
+             class="max-h-96 overflow-y-auto"
+             hx-get="/api/notifications?page_size=10"
+             hx-trigger="revealed"
+             hx-swap="innerHTML">
+            <!-- Loading state -->
+            <div class="p-4 text-center text-gray-500">
+                <svg class="animate-spin h-5 w-5 mx-auto mb-2" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                読み込み中...
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="px-4 py-3 bg-gray-50 border-t border-gray-200">
+            <a href="/notifications"
+               class="text-sm text-primary-600 hover:text-primary-700 font-medium">
+                すべての通知を見る
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Notification Item Template -->
+<template id="notification-item-template">
+    <div class="notification-item px-4 py-3 hover:bg-gray-50 transition-colors cursor-pointer border-b border-gray-100 last:border-b-0"
+         data-notification-id="">
+        <div class="flex items-start space-x-3">
+            <!-- Icon -->
+            <div class="flex-shrink-0 notification-icon">
+                <!-- Will be replaced based on type -->
+            </div>
+            <!-- Content -->
+            <div class="flex-1 min-w-0">
+                <p class="text-sm font-medium text-gray-900 notification-title"></p>
+                <p class="text-sm text-gray-500 truncate notification-message"></p>
+                <p class="text-xs text-gray-400 mt-1 notification-time"></p>
+            </div>
+            <!-- Unread indicator -->
+            <div class="flex-shrink-0 notification-unread hidden">
+                <span class="w-2 h-2 bg-primary-500 rounded-full"></span>
+            </div>
+        </div>
+    </div>
+</template>
+
+<script>
+function refreshNotifications() {
+    htmx.trigger('#notification-list', 'revealed');
+    htmx.trigger('#notification-badge', 'load');
+}
+
+function updateNotificationBadge(count) {
+    const badge = document.getElementById('notification-badge');
+    if (count > 0) {
+        badge.textContent = count > 99 ? '99+' : count;
+        badge.classList.remove('hidden');
+    } else {
+        badge.classList.add('hidden');
+    }
+}
+
+function getNotificationIcon(type) {
+    const icons = {
+        'new_post': `<div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center">
+            <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+            </svg>
+        </div>`,
+        'comment': `<div class="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center">
+            <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+            </svg>
+        </div>`,
+        'like': `<div class="w-8 h-8 rounded-full bg-red-100 flex items-center justify-center">
+            <svg class="w-4 h-4 text-red-600" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+            </svg>
+        </div>`,
+        'system': `<div class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center">
+            <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+        </div>`
+    };
+    return icons[type] || icons['system'];
+}
+
+function formatNotificationTime(dateString) {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diff = now - date;
+    const minutes = Math.floor(diff / 60000);
+    const hours = Math.floor(diff / 3600000);
+    const days = Math.floor(diff / 86400000);
+
+    if (minutes < 1) return 'たった今';
+    if (minutes < 60) return `${minutes}分前`;
+    if (hours < 24) return `${hours}時間前`;
+    if (days < 7) return `${days}日前`;
+    return date.toLocaleDateString('ja-JP');
+}
+
+function renderNotificationList(notifications) {
+    const container = document.getElementById('notification-list');
+
+    if (!notifications || notifications.length === 0) {
+        container.innerHTML = `
+            <div class="p-8 text-center text-gray-500">
+                <svg class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
+                </svg>
+                <p>通知はありません</p>
+            </div>
+        `;
+        return;
+    }
+
+    let html = '';
+    for (const notification of notifications) {
+        const unreadClass = notification.is_read ? '' : 'bg-blue-50';
+        html += `
+            <div class="notification-item px-4 py-3 hover:bg-gray-100 transition-colors cursor-pointer border-b border-gray-100 last:border-b-0 ${unreadClass}"
+                 onclick="handleNotificationClick('${notification.id}', '${notification.related_media_id || ''}')"
+                 hx-put="/api/notifications/${notification.id}/read"
+                 hx-headers='{"X-CSRF-Token": "${document.querySelector('[name=csrf_token]')?.value || ''}"}'
+                 hx-swap="none"
+                 hx-trigger="click once">
+                <div class="flex items-start space-x-3">
+                    ${getNotificationIcon(notification.type)}
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-medium text-gray-900">${notification.title}</p>
+                        ${notification.message ? `<p class="text-sm text-gray-500 truncate">${notification.message}</p>` : ''}
+                        <p class="text-xs text-gray-400 mt-1">${formatNotificationTime(notification.created_at)}</p>
+                    </div>
+                    ${!notification.is_read ? '<div class="flex-shrink-0"><span class="w-2 h-2 bg-primary-500 rounded-full inline-block"></span></div>' : ''}
+                </div>
+            </div>
+        `;
+    }
+    container.innerHTML = html;
+    htmx.process(container);
+}
+
+function handleNotificationClick(notificationId, mediaId) {
+    if (mediaId) {
+        window.location.href = `/media/${mediaId}`;
+    }
+}
+
+// Listen for HTMX response to update notification list
+document.body.addEventListener('htmx:afterOnLoad', function(event) {
+    if (event.detail.target.id === 'notification-list') {
+        try {
+            const data = JSON.parse(event.detail.xhr.responseText);
+            if (data.notifications) {
+                renderNotificationList(data.notifications);
+                updateNotificationBadge(data.unread_count);
+            }
+        } catch (e) {
+            // Response might not be JSON
+        }
+    }
+    if (event.detail.target.id === 'notification-badge') {
+        try {
+            const data = JSON.parse(event.detail.xhr.responseText);
+            updateNotificationBadge(data.unread_count);
+        } catch (e) {
+            // Response might not be JSON
+        }
+    }
+});
+</script>

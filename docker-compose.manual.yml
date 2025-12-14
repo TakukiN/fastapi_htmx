@@ -1,0 +1,79 @@
+# 手動UI/UX確認用 Docker Compose 設定
+# ポート: 8080, DB: media_sharing_manual
+# 使用方法: docker-compose -f docker-compose.manual.yml up -d
+
+version: '3.8'
+
+services:
+  app-manual:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    container_name: media-sharing-app-manual
+    ports:
+      - "8080:8000"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@db-manual:5432/media_sharing_manual
+      - REDIS_URL=redis://redis-manual:6379/0
+      - SESSION_SECRET_KEY=manual-test-secret-key
+      - CSRF_SECRET=manual-test-csrf-secret
+      - DEBUG=true
+      - APP_NAME=画像・動画共有システム【手動確認用】
+    depends_on:
+      db-manual:
+        condition: service_healthy
+      redis-manual:
+        condition: service_healthy
+    networks:
+      - manual-network
+    restart: unless-stopped
+
+  db-manual:
+    image: postgres:16-alpine
+    container_name: media-sharing-db-manual
+    ports:
+      - "5433:5432"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=media_sharing_manual
+    volumes:
+      - postgres_manual_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - manual-network
+    restart: unless-stopped
+
+  redis-manual:
+    image: redis:7-alpine
+    container_name: media-sharing-redis-manual
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_manual_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - manual-network
+    restart: unless-stopped
+
+volumes:
+  postgres_manual_data:
+  redis_manual_data:
+
+networks:
+  manual-network:
+    driver: bridge

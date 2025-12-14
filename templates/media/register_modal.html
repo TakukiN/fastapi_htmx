@@ -1,0 +1,233 @@
+{#
+  メディア登録モーダル
+
+  使用方法:
+    - openRegisterModal() でモーダルを開く
+    - closeRegisterModal() でモーダルを閉じる
+#}
+<div id="register-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+        <!-- Modal header -->
+        <div class="flex items-center justify-between p-6 border-b border-gray-200">
+            <h2 class="text-xl font-semibold text-gray-900">メディア登録</h2>
+            <button onclick="closeRegisterModal()"
+                    class="text-gray-400 hover:text-gray-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Tab navigation -->
+        <div class="border-b border-gray-200">
+            <nav class="flex">
+                <button id="tab-single" onclick="showTab('single')"
+                        class="px-6 py-3 text-sm font-medium border-b-2 border-primary-600 text-primary-600">
+                    単体登録
+                </button>
+                <button id="tab-bulk" onclick="showTab('bulk')"
+                        class="px-6 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700">
+                    一括登録
+                </button>
+            </nav>
+        </div>
+
+        <!-- Single registration form -->
+        <div id="form-single" class="p-6">
+            <form hx-post="/api/medias"
+                  hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'
+                  hx-target="#register-result"
+                  hx-swap="innerHTML"
+                  class="space-y-4">
+                <!-- File path -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        ファイルパス <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" name="file_path"
+                           placeholder="C:\photos\example.jpg"
+                           class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+                           required>
+                    <p class="mt-1 text-xs text-gray-500">サーバーからアクセス可能なファイルパスを入力してください</p>
+                </div>
+
+                <!-- Title -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        タイトル
+                    </label>
+                    <input type="text" name="title"
+                           placeholder="タイトルを入力"
+                           class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                </div>
+
+                <!-- Description -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        説明
+                    </label>
+                    <textarea name="description" rows="3"
+                              placeholder="説明を入力"
+                              class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"></textarea>
+                </div>
+
+                <!-- Shot date -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        撮影日
+                    </label>
+                    <input type="datetime-local" name="shot_at"
+                           class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                </div>
+
+                <!-- Tags -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        タグ
+                    </label>
+                    <input type="text" name="tag_names"
+                           placeholder="タグ1, タグ2, タグ3（カンマ区切り）"
+                           class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                    <p class="mt-1 text-xs text-gray-500">最大20個まで、カンマ区切りで入力</p>
+                </div>
+
+                <!-- Submit button -->
+                <div class="flex justify-end space-x-3 pt-4">
+                    <button type="button" onclick="closeRegisterModal()"
+                            class="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg">
+                        キャンセル
+                    </button>
+                    <button type="submit"
+                            class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">
+                        登録
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Bulk registration form -->
+        <div id="form-bulk" class="p-6 hidden">
+            <form hx-post="/api/medias/bulk"
+                  hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'
+                  hx-target="#register-result"
+                  hx-swap="innerHTML"
+                  class="space-y-4">
+                <!-- Directory path -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        フォルダパス <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" name="directory_path"
+                           placeholder="C:\photos\2024"
+                           class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+                           required>
+                    <p class="mt-1 text-xs text-gray-500">登録するファイルが含まれるフォルダのパス</p>
+                </div>
+
+                <!-- Include subdirectories -->
+                <div class="flex items-center">
+                    <input type="checkbox" name="recursive" id="recursive-checkbox"
+                           class="rounded border-gray-300 text-primary-600 focus:ring-primary-500">
+                    <label for="recursive-checkbox" class="ml-2 text-sm text-gray-700">
+                        サブフォルダも含める
+                    </label>
+                </div>
+
+                <!-- Extract metadata -->
+                <div class="flex items-center">
+                    <input type="checkbox" name="extract_metadata" id="metadata-checkbox" checked
+                           class="rounded border-gray-300 text-primary-600 focus:ring-primary-500">
+                    <label for="metadata-checkbox" class="ml-2 text-sm text-gray-700">
+                        メタデータを抽出（EXIF等）
+                    </label>
+                </div>
+
+                <!-- Generate thumbnails -->
+                <div class="flex items-center">
+                    <input type="checkbox" name="generate_thumbnails" id="thumbnail-checkbox" checked
+                           class="rounded border-gray-300 text-primary-600 focus:ring-primary-500">
+                    <label for="thumbnail-checkbox" class="ml-2 text-sm text-gray-700">
+                        サムネイルを生成
+                    </label>
+                </div>
+
+                <!-- Common tags -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        共通タグ
+                    </label>
+                    <input type="text" name="tag_names"
+                           placeholder="共通タグ1, 共通タグ2（カンマ区切り）"
+                           class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                    <p class="mt-1 text-xs text-gray-500">すべてのファイルに付与するタグ</p>
+                </div>
+
+                <!-- Progress indicator -->
+                <div id="bulk-progress" class="hidden">
+                    <div class="flex items-center space-x-3">
+                        <svg class="animate-spin h-5 w-5 text-primary-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span class="text-sm text-gray-600">登録処理中...</span>
+                    </div>
+                </div>
+
+                <!-- Submit button -->
+                <div class="flex justify-end space-x-3 pt-4">
+                    <button type="button" onclick="closeRegisterModal()"
+                            class="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg">
+                        キャンセル
+                    </button>
+                    <button type="submit"
+                            class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">
+                        一括登録
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Result container -->
+        <div id="register-result" class="px-6 pb-6"></div>
+    </div>
+</div>
+
+<script>
+    // Tab switching
+    function showTab(tab) {
+        const tabSingle = document.getElementById('tab-single');
+        const tabBulk = document.getElementById('tab-bulk');
+        const formSingle = document.getElementById('form-single');
+        const formBulk = document.getElementById('form-bulk');
+
+        if (tab === 'single') {
+            tabSingle.classList.add('border-primary-600', 'text-primary-600');
+            tabSingle.classList.remove('border-transparent', 'text-gray-500');
+            tabBulk.classList.remove('border-primary-600', 'text-primary-600');
+            tabBulk.classList.add('border-transparent', 'text-gray-500');
+            formSingle.classList.remove('hidden');
+            formBulk.classList.add('hidden');
+        } else {
+            tabBulk.classList.add('border-primary-600', 'text-primary-600');
+            tabBulk.classList.remove('border-transparent', 'text-gray-500');
+            tabSingle.classList.remove('border-primary-600', 'text-primary-600');
+            tabSingle.classList.add('border-transparent', 'text-gray-500');
+            formBulk.classList.remove('hidden');
+            formSingle.classList.add('hidden');
+        }
+
+        // Clear result
+        document.getElementById('register-result').innerHTML = '';
+    }
+
+    // Show progress on bulk registration
+    document.body.addEventListener('htmx:beforeRequest', function(event) {
+        if (event.detail.elt.closest('#form-bulk')) {
+            document.getElementById('bulk-progress').classList.remove('hidden');
+        }
+    });
+
+    document.body.addEventListener('htmx:afterRequest', function(event) {
+        document.getElementById('bulk-progress').classList.add('hidden');
+    });
+</script>

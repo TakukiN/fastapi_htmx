@@ -1,0 +1,96 @@
+<!-- Company List Partial -->
+{% if items|length > 0 %}
+<div class="bg-white rounded-lg shadow overflow-hidden">
+    <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+            <tr>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    会社名
+                </th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    概要
+                </th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    ウェブサイト
+                </th>
+                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    操作
+                </th>
+            </tr>
+        </thead>
+        <tbody class="bg-white divide-y divide-gray-200">
+            {% for company in items %}
+            <tr class="hover:bg-gray-50">
+                <td class="px-6 py-4 whitespace-nowrap">
+                    <a href="/company/{{ company.id }}" class="text-primary-600 hover:text-primary-800 font-medium">
+                        {{ company.name }}
+                    </a>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {{ company.description | truncate(50) if company.description else '-' }}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {% if company.url %}
+                    <a href="{{ company.url }}" target="_blank" class="text-blue-600 hover:underline">
+                        {{ company.url | truncate(30) }}
+                    </a>
+                    {% else %}
+                    -
+                    {% endif %}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                    <button onclick='openCompanyModal("{{ company_type }}", {{ company | tojson }})'
+                            class="text-indigo-600 hover:text-indigo-900 mr-3">
+                        編集
+                    </button>
+                    <button hx-delete="/api/companies/{{ company.id }}"
+                            hx-confirm="「{{ company.name }}」を削除しますか？"
+                            hx-target="#{{ list_id }}"
+                            hx-swap="innerHTML"
+                            class="text-red-600 hover:text-red-900">
+                        削除
+                    </button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Pagination -->
+{% if total > limit %}
+<div class="mt-4 flex items-center justify-between">
+    <div class="text-sm text-gray-700">
+        全 {{ total }} 件中 {{ skip + 1 }} - {{ [skip + limit, total] | min }} 件を表示
+    </div>
+    <div class="flex space-x-2">
+        {% if skip > 0 %}
+        <button hx-get="/api/companies/{{ endpoint }}?skip={{ [skip - limit, 0] | max }}&limit={{ limit }}"
+                hx-target="#{{ list_id }}"
+                hx-swap="innerHTML"
+                class="px-3 py-1 bg-white border border-gray-300 rounded text-sm hover:bg-gray-50">
+            前へ
+        </button>
+        {% endif %}
+        {% if skip + limit < total %}
+        <button hx-get="/api/companies/{{ endpoint }}?skip={{ skip + limit }}&limit={{ limit }}"
+                hx-target="#{{ list_id }}"
+                hx-swap="innerHTML"
+                class="px-3 py-1 bg-white border border-gray-300 rounded text-sm hover:bg-gray-50">
+            次へ
+        </button>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+{% else %}
+<div class="text-center py-12 bg-white rounded-lg shadow">
+    <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+    </svg>
+    <h3 class="mt-2 text-sm font-medium text-gray-900">会社が見つかりません</h3>
+    <p class="mt-1 text-sm text-gray-500">検索条件を変更するか、新しい会社を追加してください。</p>
+</div>
+{% endif %}
